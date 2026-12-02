@@ -2,6 +2,12 @@ import { httpsCallable } from 'firebase/functions';
 import jsQR from 'jsqr';
 import { functions } from './firebase';
 
+/**
+ * Shows "Verify now" in the recruiter profile. Off until SMS sending is paid for
+ * (Fast2SMS needs a one-time recharge); set to true to turn it back on.
+ */
+export const AADHAAR_KYC_ENABLED = false;
+
 /** users/{uid}.aadhaarKyc, written only by the Aadhaar Cloud Functions. */
 export interface AadhaarKyc {
     status: 'verified';

@@ -299,7 +299,8 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
                     return (
                         <div key={section.key} className={`${idx !== filterSections.length - 1 ? 'mb-5' : ''}`}>
                             <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink">{section.title}</h4>
-                            <div className="space-y-2.5">
+                            {/* About four rows tall; more picks scroll here instead of stretching the panel. */}
+                            <div className="-m-1 max-h-32 space-y-2.5 overflow-y-auto p-1 thin-scrollbar">
                                 {mainOptions.map((option) => (
                                     <FilterCheck
                                         key={`${section.key}-${option.value}`}
@@ -334,7 +335,7 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
                                         />
                                     </div>
                                     {results.length > 0 && (
-                                        <div className="space-y-2.5 mt-2.5">
+                                        <div className="-m-1 mt-2.5 max-h-32 space-y-2.5 overflow-y-auto p-1 thin-scrollbar">
                                             {results.map((option) => (
                                                 <FilterCheck
                                                     key={`search-${option.value}`}

@@ -19,6 +19,9 @@ import { OFFER_STATUS, loadOffersForCandidates } from "@/lib/offers";
 import { getApplicationStatusInfo } from "@/lib/applicationStatus";
 import { useSkin, FOCUS } from "@/styles/skin";
 
+/** The Send offer action is hidden for now; set to true to bring it back. */
+const OFFERS_ENABLED = false;
+
 /** Stages that belong in the Selected tab: the classic pick plus every offer stage. */
 const SELECTED_STATUSES = ['selected', 'offer', 'offer_sent', 'offer_accepted', 'offer_declined'];
 
@@ -566,7 +569,7 @@ export default function SelectedCandidatesTab({ userRole, userId }: { userRole?:
           </span>
         )}
         <SendCongratulationsButton candidate={c} labelled />
-        <button
+        {OFFERS_ENABLED && <button
           type="button"
           onClick={(e) => { e.stopPropagation(); setOfferFor(c); }}
           className={`inline-flex h-9 cursor-pointer items-center gap-2 px-4 text-sm font-semibold border border-border bg-surface transition-colors duration-200 hover:bg-brand/10 ${offer?.status === 'accepted' ? 'text-emerald-700' : 'text-brand'} rounded-md ${FOCUS}`}
@@ -574,7 +577,7 @@ export default function SelectedCandidatesTab({ userRole, userId }: { userRole?:
         >
           <FileText className="h-4 w-4" aria-hidden="true" />
           {offer ? (offer.status === 'sent' ? 'Resend offer' : 'View offer') : 'Send offer'}
-        </button>
+        </button>}
       </div>
     );
   };

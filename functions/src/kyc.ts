@@ -54,6 +54,47 @@ export interface SecureQr {
   hashRounds: number;
 }
 
+/**
+ * Logs why a signature failed, without any personal data: sizes, the version
+ * marker and which other signing layouts would have verified. Findings only
+ * go to the function log; nothing here makes a QR acceptable.
+ */
+function diagnoseFailure(data: Buffer, keys: KeyObject[]): void {
+  const first = data.indexOf(255);
+  const layouts: Record<string, [Buffer, Buffer]> = {
+    "sig256-last": [data.subarray(0, data.length - 256), data.subarray(data.length - 256)],
+    "sig128-last": [data.subarray(0, data.length - 128), data.subarray(data.length - 128)],
+    "sig64-last": [data.subarray(0, data.length - 64), data.subarray(data.length - 64)],
+    "sig256-first": [data.subarray(256), data.subarray(0, 256)],
+  };
+  const algorithms = ["RSA-SHA256", "RSA-SHA1", "RSA-SHA512", "SHA256"];
+  const matches: string[] = [];
+  keys.forEach((key, k) => {
+    for (const [layout, [body, sig]] of Object.entries(layouts)) {
+      for (const alg of algorithms) {
+        try {
+          if (verify(alg, body, key, sig)) matches.push(`cert${k}/${layout}/${alg}`);
+          if (alg === "RSA-SHA256" && verify(alg, body, { key, padding: 6 }, sig)) matches.push(`cert${k}/${layout}/pss`);
+        } catch {
+          /* layout does not suit this key */
+        }
+      }
+    }
+  });
+  console.warn("kyc-diag", JSON.stringify({
+    bytes: data.length,
+    firstField: first >= 0 && first <= 4 ? data.toString("latin1", 0, first) : `(${first})`,
+    certs: keys.length,
+    matches,
+  }));
+}
+
+/** V5 QR codes carry the mobile masked ("XXXXXX6518"); older V-codes carried just the four digits. */
+function maskedLast4(value?: string): string {
+  const m = /^[A-Za-z*]{0,8}(\d{4})$/.exec(value || "");
+  return m ? m[1] : "";
+}
+
 /** Decodes the QR's digit string and rejects anything UIDAI did not sign. */
 export function readSecureQr(qr: string, keys: KeyObject[]): SecureQr {
   const invalid = () => new HttpsError("invalid-argument", "This is not a valid Aadhaar Secure QR code.");
@@ -72,12 +113,13 @@ export function readSecureQr(qr: string, keys: KeyObject[]): SecureQr {
   const signed = data.subarray(0, data.length - SIGNATURE_BYTES);
   const signature = data.subarray(data.length - SIGNATURE_BYTES);
   if (!keys.some((key) => verify("RSA-SHA256", signed, key, signature))) {
+    diagnoseFailure(data, keys);
     throw new HttpsError("invalid-argument", "The UIDAI signature on this QR code could not be verified.");
   }
 
   // Text fields are separated by byte 255; the photo and hashes follow them.
   const fields: string[] = [];
-  for (let start = 0; fields.length < 18 && start < signed.length; ) {
+  for (let start = 0; fields.length < 30 && start < signed.length; ) {
     const end = signed.indexOf(255, start);
     if (end === -1) break;
     fields.push(signed.toString("latin1", start, end));
@@ -89,6 +131,13 @@ export function readSecureQr(qr: string, keys: KeyObject[]): SecureQr {
   if (!name || !referenceId || !/^\d{4}/.test(referenceId)) throw invalid();
 
   const aadhaarLast4 = referenceId.slice(0, 4);
+  if (!(versioned && maskedLast4(fields[17])) &&!(!versioned && (indicator === "2" || indicator === "3"))) {
+    // Shape only (digits -> 9, letters -> a); no personal data reaches the log.
+    console.warn("kyc-diag-fields", JSON.stringify({
+      versioned,
+      shapes: fields.map((f) => `${f.length}:${f.slice(0, 20).replace(/\d/g, "9").replace(/[A-Za-z]/g, "a").replace(/[^9a\s]/g, "?")}`),
+    }));
+  }
   const hasMobileHash = !versioned && (indicator === "2" || indicator === "3");
   const tail = (from: number) => signed.subarray(signed.length - from, signed.length - from + 32).toString("hex");
 
@@ -97,7 +146,7 @@ export function readSecureQr(qr: string, keys: KeyObject[]): SecureQr {
     dob: dob || "",
     gender: gender || "",
     aadhaarLast4,
-    mobileLast4: versioned && /^\d{4}$/.test(fields[17] || "") ? fields[17] : "",
+    mobileLast4: versioned ? maskedLast4(fields[17]) : "",
     mobileHashes: hasMobileHash ? [tail(32), tail(64)] : [],
     hashRounds: Number(aadhaarLast4[3]) || 1,
   };

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { REVIEWS_ENABLED, companySlug } from '@/lib/reviews';
 import popup from '@/components/ui/Popup';
 import AadhaarKycSection from '@/components/tabs/AadhaarKycSection';
+import { AADHAAR_KYC_ENABLED } from '@/lib/aadhaarKyc';
 import { useSkin, FOCUS } from '@/styles/skin';
 import { sendPasswordResetMail } from '@/lib/emailFunctions';
 
@@ -331,7 +332,7 @@ export default function ProfileTab({ embedded = false, onLogout, editing, onEdit
                         </div>
                     )}
 
-                    {(userData.role === 'recruiter' || userData.role === 'manager') && !isEditing && <AadhaarKycSection />}
+                    {AADHAAR_KYC_ENABLED && (userData.role === 'recruiter' || userData.role === 'manager') && !isEditing && <AadhaarKycSection />}
 
                     {isEditing ? (
                         <div className="flex gap-3 pt-1">
@@ -549,7 +550,7 @@ export default function ProfileTab({ embedded = false, onLogout, editing, onEdit
                         </div>
                     </div>
 
-                    {(userData.role === 'recruiter' || userData.role === 'manager') && !isEditing && (
+                    {AADHAAR_KYC_ENABLED && (userData.role === 'recruiter' || userData.role === 'manager') && !isEditing && (
                         <div className="mt-6 max-w-md"><AadhaarKycSection /></div>
                     )}
 
