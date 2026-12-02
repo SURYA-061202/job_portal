@@ -182,8 +182,18 @@ export async function getAllApplications(): Promise<JobApplication[]> {
 }
 
 // Get applicant count per post
+// Job seekers may only list their own applications (see firestore.rules), so for
+// them this read is denied. Counts are cosmetic, so a denied read yields an empty
+// map instead of failing the whole page; callers show no count when a post is
+// missing from the map.
 export async function getApplicantCounts(): Promise<Record<string, number>> {
-  const allApps = await getAllApplications();
+  let allApps: JobApplication[];
+  try {
+    allApps = await getAllApplications();
+  } catch (err) {
+    if ((err as { code?: string })?.code === 'permission-denied') return {};
+    throw err;
+  }
   const counts: Record<string, number> = {};
   allApps.forEach((app) => {
     if (app.post_id) {

@@ -16,8 +16,8 @@ import { analyzeCandidateScores } from '@/lib/aiService';
 import { useSkin } from '@/styles/skin';
 
 // PDF.js – load the worker dynamically so Vite can bundle it
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf';
-import pdfjsWorker from 'pdfjs-dist/build/pdf.worker?url';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 // Check if an email already exists in the users collection

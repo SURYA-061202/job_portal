@@ -1,0 +1,105 @@
+
+ RUN  v5.1.2 C:/Users/surya/OneDrive/Desktop/Indian Infra Jobs
+
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > treats legacy posts with no status as active 88ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > expires an active post once its date has passed 25ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > never expires a paused post by date alone 8ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > labels cap-paused posts 33ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > flags expiring soon within 3 days 2ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > counts calendar days left 6ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > drafts are not open or live; future publishAt shows Scheduled 6ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > getPostLifecycle > closed posts are neither open nor live 7ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > helpers > isPostOpen / isPostLive use the effective status 14ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > helpers > addDays adds whole days 14ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > helpers > endOfDay parses yyyy-mm-dd and rejects junk 7ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > helpers > toDate handles Timestamp-likes and invalid values 8ms
+ ✓ src/lib/__tests__/postLifecycle.test.ts > helpers > countByStatus tallies effective statuses 5ms
+ ✓ src/lib/__tests__/jobFlow.int.test.ts > job listing pipeline > hides closed/paused/expired posts, then ranks matches by relevance 105ms
+ ✓ src/lib/__tests__/jobFlow.int.test.ts > job listing pipeline > a recruiter status maps to a candidate-facing label and a pipeline round 15ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > returns null with no status 39ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > round2_rejected -> Not Selected 7ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > rejected -> Not Selected 5ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > declined -> Not Selected 5ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > DECLINED -> Not Selected 4ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > selected -> Selected 4ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > hired -> Selected 1ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > maps offer states 8ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > labels numbered interview rounds 6ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > labels legacy technical/hr rounds 4ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > maps shortlisted 7ms
+ ✓ src/lib/__tests__/applicationStatus.test.ts > getApplicationStatusInfo > defaults unknown values to Applied 1ms
+ ✓ src/lib/__tests__/jobSearch.test.ts > searchJob > finds keywords in the post 36ms
+ ✓ src/lib/__tests__/jobSearch.test.ts > searchJob > returns null when nothing matches 7ms
+ ✓ src/lib/__tests__/jobSearch.test.ts > searchJob > is case-insensitive 7ms
+ ✓ src/lib/__tests__/jobSearch.test.ts > searchJob > ranks posts with more matched keywords first 8ms
+ ✓ src/lib/__tests__/jobSearch.test.ts > candidateMatchesSearch > matches everything on empty term 2ms
+ ✓ src/lib/__tests__/jobSearch.test.ts > candidateMatchesSearch > matches name, role and education 4ms
+ ✓ src/lib/__tests__/jobSearch.test.ts > candidateMatchesSearch > rejects non-matches 3ms
+ ✓ src/lib/__tests__/interviewRounds.test.ts > getPostRounds > falls back to four rounds for legacy posts 50ms
+ ✓ src/lib/__tests__/interviewRounds.test.ts > getPostRounds > handles null/undefined posts 9ms
+ ✓ src/lib/__tests__/interviewRounds.test.ts > getPostRounds > uses totalRounds and merges configured names 7ms
+ ✓ src/lib/__tests__/interviewRounds.test.ts > getPostRounds > caps at the maximum 6ms
+ ✓ src/lib/__tests__/interviewRounds.test.ts > getPostRounds > uses configured length when totalRounds is missing 6ms
+ ✓ src/lib/__tests__/interviewRounds.test.ts > getRoundLabel / getRoundNumberFromStatus > labels named and unnamed rounds 6ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > parseExperienceYears > 3 -> 3 22ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > parseExperienceYears > 3 years -> 3 7ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > parseExperienceYears > 2.5 yrs -> 2.5 3ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > parseExperienceYears > Fresher -> null 10ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > parseExperienceYears >  -> null 2ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > parseExperienceYears > null -> null 3ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > parseExperienceYears > undefined -> null 1ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > experienceBucket > 0 -> 0-1 1ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > experienceBucket > 1 -> 0-1 9ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > experienceBucket > 2 -> 1-3 1ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > experienceBucket > 4 -> 3-5 4ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > experienceBucket > 8 -> 5-10 4ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > experienceBucket > 15 -> 10+ 1ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > experienceBucket > n/a -> unknown 0ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > candidateCity > uses the first location segment 10ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > candidateCity > treats Bengaluru and Bangalore as one place 1ms
+ ✓ src/lib/__tests__/interviewRounds.test.ts > getRoundLabel / getRoundNumberFromStatus > parses round status 6ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > candidateCity > is null with no location 5ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > filters > hasActiveFilters ignores empty selections 5ms
+ ✓ src/lib/__tests__/candidateFilters.test.ts > filters > matches everything when no filter is selected 1ms
+ ✓ src/lib/__tests__/dates.test.ts > toDate > returns null for null/undefined 35ms
+ ✓ src/lib/__tests__/dates.test.ts > toDate > passes Date through 7ms
+ ✓ src/lib/__tests__/dates.test.ts > toDate > parses ISO strings and epoch millis 6ms
+ ✓ src/lib/__tests__/dates.test.ts > toDate > rejects unparsable strings 6ms
+ ✓ src/lib/__tests__/dates.test.ts > toDate > supports Firestore Timestamp shapes 8ms
+ ✓ src/lib/__tests__/dates.test.ts > toMillis > is 0 for unusable values (safe for sorting) 5ms
+ ✓ src/lib/__tests__/dates.test.ts > toMillis > returns epoch millis 1ms
+ ✓ src/lib/__tests__/format.test.ts > timeAgo > handles missing dates 35ms
+ ✓ src/lib/__tests__/format.test.ts > timeAgo > formats each range 34ms
+ ✓ src/lib/__tests__/errors.test.ts > errorMessage > reads Error instances 30ms
+ ✓ src/lib/__tests__/errors.test.ts > errorMessage > passes strings through 4ms
+ ✓ src/lib/__tests__/errors.test.ts > errorMessage > reads message from plain objects 1ms
+ ✓ src/lib/__tests__/errors.test.ts > errorMessage > returns empty for null/undefined 5ms
+ ✓ src/lib/__tests__/errors.test.ts > errorMessage > ignores non-string message 7ms
+ ✓ src/lib/__tests__/errors.test.ts > errorCode > reads Firebase-style codes 6ms
+ ✓ src/lib/__tests__/errors.test.ts > errorCode > returns empty when absent or wrong type 6ms
+ ✓ src/lib/__tests__/format.test.ts > timeAgo > falls back to a locale date after a week 367ms
+ ✓ src/lib/__tests__/format.test.ts > stripEmoji > removes emoji and tidies spaces 4ms
+ ✓ src/lib/__tests__/format.test.ts > stripEmoji > handles null/empty 5ms
+ ✓ src/lib/__tests__/format.test.ts > stripEmoji > leaves plain text unchanged 3ms
+ ✓ src/lib/__tests__/format.test.ts > initials > takes up to two capitals 2ms
+ ✓ src/lib/__tests__/format.test.ts > initials > handles single and blank names 2ms
+ ✓ src/components/__tests__/smoke.test.tsx > StarRating > renders a read-only rating with an accessible label 669ms
+ ✓ src/components/__tests__/smoke.test.tsx > StarRating > renders five selectable stars and reports the pick 196ms
+ ✓ src/components/__tests__/smoke.test.tsx > StarRating > marks the current rating as checked 94ms
+ ✓ src/components/__tests__/smoke.test.tsx > ErrorBoundary > renders children when nothing throws 32ms
+ ✓ src/components/__tests__/smoke.test.tsx > ErrorBoundary > shows a fallback instead of a blank screen when a child throws 46ms
+ ✓ src/components/__tests__/smoke.test.tsx > ErrorBoundary > uses a custom fallback when provided 15ms
+ ✓ src/components/__tests__/smoke.test.tsx > avatar initials > renders initials inside a component 14ms
+ ✓ src/lib/__tests__/aadhaarKyc.test.ts > isAadhaarVerified > is true while name and mobile still match 8ms
+ ✓ src/lib/__tests__/aadhaarKyc.test.ts > isAadhaarVerified > is false when the name changes 2ms
+ ✓ src/lib/__tests__/aadhaarKyc.test.ts > isAadhaarVerified > is false when the mobile changes 1ms
+ ✓ src/lib/__tests__/aadhaarKyc.test.ts > isAadhaarVerified > is false when not verified or missing 2ms
+ ✓ src/components/__tests__/App.int.test.tsx > App integration > initializes the component tree without crashing and shows the sign-in screen to a visitor 378ms
+ ✓ src/components/__tests__/App.int.test.tsx > App integration > sends unknown URLs to the sign-in route instead of a blank page 71ms
+ ✓ src/components/__tests__/App.int.test.tsx > App integration > redirects a visitor away from the job-seeker profile route 130ms
+
+ Test Files  12 passed (12)
+      Tests  96 passed (96)
+   Start at  22:58:43
+   Duration  79.60s (environment 79%, setup 15%, transform 3%, import 3%, tests 1%)
+

@@ -147,7 +147,7 @@ export default function UserDashboard() {
 
             const merged = postsData.map(post => ({
                 ...post,
-                applicantCount: counts[post.id!] || 0
+                applicantCount: counts[post.id!]
             }));
 
             setPosts(merged);
@@ -508,7 +508,7 @@ export default function UserDashboard() {
                                                 recruitment={{
                                                     ...app.recruitment_requests,
                                                     id: app.recruitment_requests.id,
-                                                    applicantCount: applicantCounts[app.recruitment_requests.id] || 0
+                                                    applicantCount: applicantCounts[app.recruitment_requests.id]
                                                 }}
                                                 applicationStatus={app.status}
                                                 onViewDetails={handleViewJobDetails}

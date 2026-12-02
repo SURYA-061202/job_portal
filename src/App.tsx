@@ -1,5 +1,5 @@
 import './index.css'
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { PopupProvider } from './components/ui/Popup';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
@@ -39,6 +39,8 @@ function App() {
           <Route path="/matching-jobs" element={<MatchingJobs />} />
           <Route path="/company/:slug" element={<CompanyPage />} />
           <Route path="/offer/:offerId" element={<OfferResponsePage />} />
+          {/* Unknown URLs used to render a blank page. */}
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </PopupProvider>
     </BrowserRouter>

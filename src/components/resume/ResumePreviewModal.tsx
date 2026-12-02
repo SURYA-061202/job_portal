@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Loader2, Download } from 'lucide-react';
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf';
-import pdfjsWorker from 'pdfjs-dist/build/pdf.worker?url';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
@@ -71,8 +71,10 @@ export default function ResumePreviewModal({ url, onClose, title = 'Resume Previ
                 const response = await fetch(url);
                 if (!response.ok) throw new Error(`Resume fetch failed (${response.status})`);
                 const buffer = await response.arrayBuffer();
-                const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true }).promise;
-                destroyDoc = () => doc.destroy();
+                const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true });
+                // pdf.js v5+: destroy lives on the loading task, not the document.
+                destroyDoc = () => { void task.destroy(); };
+                const doc = await task.promise;
 
                 const scroll = scrollRef.current;
                 const stack = stackRef.current;
@@ -99,7 +101,7 @@ export default function ResumePreviewModal({ url, onClose, title = 'Resume Previ
 
                     const ctx = canvas.getContext('2d');
                     if (!ctx) throw new Error('Canvas unavailable');
-                    await page.render({ canvasContext: ctx, viewport }).promise;
+                    await page.render({ canvas, canvasContext: ctx, viewport }).promise;
                 }
 
                 if (!cancelled) setStatus('ready');

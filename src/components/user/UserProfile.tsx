@@ -131,6 +131,10 @@ export default function UserProfile() {
     }, [activeTab, formData.email]);
 
     const fetchUserProfile = async () => {
+        // On a hard load/refresh currentUser is null until Firebase restores the
+        // session; deciding "signed out" before then bounced users to '/', which
+        // dropped the ?tab= deep link.
+        await auth.authStateReady();
         const user = auth.currentUser;
         if (!user) {
             navigate('/');

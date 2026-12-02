@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
     public render() {
         if (this.state.hasError) {
-            return <ErrorFallback error={this.state.error} />;
+            return this.props.fallback ?? <ErrorFallback error={this.state.error} />;
         }
 
         return this.props.children;

@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import popup from '@/components/ui/Popup';
 import { Mail, Phone, User, Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 
+const RESET_SENT_MESSAGE = "If an account exists for that email, a password reset link has been sent. Check your inbox.";
+
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -216,15 +218,16 @@ export default function LoginPage() {
     try {
       setLoading(true);
       await sendPasswordResetMail({ email, baseUrl: window.location.origin });
-      popup.success('Password reset email sent! Check your inbox.');
+      popup.success(RESET_SENT_MESSAGE);
     } catch (error) {
       console.error('Error sending reset email:', error);
       const code = (error as { code?: string })?.code;
-      const message = (error as { message?: string })?.message;
       if (code === 'functions/not-found' || code === 'auth/user-not-found') {
-        popup.error('No account found with this email');
+        // Same copy as success, so this form can't be used to find out which emails are registered.
+        popup.success(RESET_SENT_MESSAGE);
       } else {
-        popup.error(message || 'Failed to send reset email');
+        // Raw backend errors stay in the console, not in front of the user.
+        popup.error('Could not send the reset email. Please try again in a moment.');
       }
     } finally {
       setLoading(false);
