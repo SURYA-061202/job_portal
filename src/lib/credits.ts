@@ -1,6 +1,6 @@
 import { toMillis } from '@/lib/dates';
 import type { FireDate } from '@/types';
-import { collection, doc, getDoc, onSnapshot, runTransaction, serverTimestamp, type Unsubscribe } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, onSnapshot, runTransaction, serverTimestamp, type DocumentData, type Unsubscribe } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { resolveSubscription } from '@/lib/subscriptions';
 import popup from '@/components/ui/Popup';
@@ -78,6 +78,81 @@ interface SpendOptions {
 const defaultKind = (action: CreditAction): CreditUsageKind =>
     action === 'search' ? 'search' : action === 'download' ? 'download' : action === 'post' ? 'post' : 'view_profile';
 
+/** How long a plan's points/costs and an "unlimited" answer are reused before being read again. */
+const CACHE_TTL_MS = 5 * 60 * 1000;
+/** "uid:unlockKey" already paid for in this session - re-opening is free, so no round trip is needed. */
+const unlockedCache = new Set<string>();
+/** uid -> when they were last found to have unlimited credits (admins, unlimited plans). */
+const unlimitedCache = new Map<string, number>();
+const planCache = new Map<string, { credits: number | null; costs?: CreditCosts; at: number }>();
+
+/** The plan's current credit points and per-action costs (cached for a few minutes). */
+async function planInfo(planId: string | undefined): Promise<{ credits: number | null; costs?: CreditCosts }> {
+    if (!planId) return { credits: null };
+    const cached = planCache.get(planId);
+    if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached;
+    try {
+        const planSnap = await getDoc(doc(db, 'subscription_plans', planId));
+        const data = planSnap.exists() ? planSnap.data() : {};
+        const info = {
+            credits: typeof data.credits === 'number' ? data.credits : null,
+            costs: data.costs && typeof data.costs === 'object' ? (data.costs as CreditCosts) : undefined,
+            at: Date.now(),
+        };
+        planCache.set(planId, info);
+        return info;
+    } catch {
+        /* falls back to the credits stored when the plan was granted */
+        return { credits: null };
+    }
+}
+
+/** The signed-in recruiter's user document as last seen (kept current after each charge), for instant verdicts. */
+const userCache = new Map<string, DocumentData | undefined>();
+
+/**
+ * Loads what spendCredits needs up front - the balance, the plan and every candidate
+ * already paid for - so opening a candidate can be decided without waiting on the network.
+ * Safe to call repeatedly; never throws.
+ */
+export async function warmCredits(): Promise<void> {
+    const user = auth.currentUser;
+    if (!user) return;
+    try {
+        const [userSnap, unlockedSnap] = await Promise.all([
+            getDoc(doc(db, 'users', user.uid)),
+            getDocs(collection(db, 'users', user.uid, 'unlocked')),
+        ]);
+        const userData = userSnap.exists() ? userSnap.data() : undefined;
+        userCache.set(user.uid, userData);
+        unlockedSnap.forEach((d) => unlockedCache.add(`${user.uid}:${d.id}`));
+        const plan = await planInfo(userData?.subscription?.planId as string | undefined);
+        if (resolveSubscription(userData, plan.credits).unlimitedCredits) unlimitedCache.set(user.uid, Date.now());
+    } catch (error) {
+        console.warn('Could not preload credit points:', error);
+    }
+}
+
+/**
+ * True when, from what is already loaded, `spendCredits(action, { unlockKey })` is sure to
+ * succeed: already paid for, never charged, or the cached balance covers the cost. Lets the
+ * caller show the result at once while the real charge runs; false means "wait for it".
+ */
+export function willSpendSucceed(action: CreditAction, key?: string): boolean {
+    const user = auth.currentUser;
+    if (!user) return false;
+    if (key && unlockedCache.has(`${user.uid}:${key}`)) return true;
+    const unlimitedAt = unlimitedCache.get(user.uid);
+    if (unlimitedAt && Date.now() - unlimitedAt < CACHE_TTL_MS) return true;
+    if (!userCache.has(user.uid)) return false;
+    const userData = userCache.get(user.uid);
+    const planId = userData?.subscription?.planId as string | undefined;
+    const plan = planId ? planCache.get(planId) : undefined;
+    if (planId && !plan) return false;
+    const sub = resolveSubscription(userData, plan?.credits ?? null);
+    return sub.credits >= resolveCost(plan?.costs, action);
+}
+
 /**
  * Deducts credit points from the signed-in recruiter's balance in one transaction and
  * logs what they were spent on (users/{uid}/creditUsage). Admins and legacy premium
@@ -98,35 +173,27 @@ export async function spendCredits(action: CreditAction, options: SpendOptions =
     const unlockRef = options.unlockKey ? doc(db, 'users', user.uid, 'unlocked', options.unlockKey) : null;
     const usageRef = doc(collection(db, 'users', user.uid, 'creditUsage'));
 
+    // Already paid for in this session (re-opening a candidate) or never charged
+    // (admins, unlimited plans): answer at once, without any round trip.
+    const cacheKey = options.unlockKey ? `${user.uid}:${options.unlockKey}` : null;
+    if (cacheKey && unlockedCache.has(cacheKey)) return { ok: true };
+    const unlimitedAt = unlimitedCache.get(user.uid);
+    if (unlimitedAt && Date.now() - unlimitedAt < CACHE_TTL_MS) return { ok: true };
+
     try {
-        // The points a plan gives - and what each action costs on it - are read from the plan itself.
-        const planId = (await getDoc(userRef)).data()?.subscription?.planId as string | undefined;
-        let planCredits: number | null = null;
-        let planCosts: CreditCosts | undefined;
-        if (planId) {
-            try {
-                const planSnap = await getDoc(doc(db, 'subscription_plans', planId));
-                if (planSnap.exists()) {
-                    const data = planSnap.data();
-                    if (typeof data.credits === 'number') planCredits = data.credits;
-                    if (data.costs && typeof data.costs === 'object') planCosts = data.costs as CreditCosts;
-                }
-            } catch {
-                /* falls back to the credits stored when the plan was granted */
-            }
-        }
-        const actionCost = resolveCost(planCosts, action);
-
-        const result = await runTransaction(db, async (tx): Promise<SpendResult & { short?: boolean }> => {
-            const userSnap = await tx.get(userRef);
+        let actionCost: number = CREDIT_COST[action];
+        const result = await runTransaction(db, async (tx): Promise<SpendResult & { short?: boolean; unlimited?: boolean }> => {
+            // The user and the unlock marker are read together, not one after the other.
+            const [userSnap, unlocked] = await Promise.all([tx.get(userRef), unlockRef ? tx.get(unlockRef) : Promise.resolve(null)]);
             const userData = userSnap.exists() ? userSnap.data() : undefined;
-            const sub = resolveSubscription(userData, planCredits);
-            if (sub.unlimitedCredits) return { ok: true };
+            userCache.set(user.uid, userData);
+            // The points a plan gives - and what each action costs on it - are read from the plan itself.
+            const plan = await planInfo(userData?.subscription?.planId as string | undefined);
+            actionCost = resolveCost(plan.costs, action);
+            const sub = resolveSubscription(userData, plan.credits);
+            if (sub.unlimitedCredits) return { ok: true, unlimited: true };
 
-            if (unlockRef) {
-                const unlocked = await tx.get(unlockRef);
-                if (unlocked.exists()) return { ok: true, balance: sub.credits };
-            }
+            if (unlocked?.exists()) return { ok: true, balance: sub.credits };
 
             if (sub.credits < actionCost) return { ok: false, balance: sub.credits, short: true };
 
@@ -134,6 +201,8 @@ export async function spendCredits(action: CreditAction, options: SpendOptions =
             // Spending is recorded against the current subscription period (its start time).
             const periodStart = (userData?.subscription?.startedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0;
             tx.update(userRef, { creditsUsed: sub.creditsUsed + actionCost, creditsPeriod: periodStart });
+            // Keep the cached balance in step for the next instant verdict.
+            userCache.set(user.uid, { ...userData, creditsUsed: sub.creditsUsed + actionCost, creditsPeriod: periodStart });
             if (unlockRef) tx.set(unlockRef, { action, cost: actionCost, createdAt: new Date() });
             tx.set(usageRef, {
                 kind,
@@ -143,6 +212,9 @@ export async function spendCredits(action: CreditAction, options: SpendOptions =
             });
             return { ok: true, balance };
         });
+
+        if (result.unlimited) unlimitedCache.set(user.uid, Date.now());
+        else if (result.ok && cacheKey) unlockedCache.add(cacheKey);
 
         if (!result.ok && result.short) {
             popup.error(

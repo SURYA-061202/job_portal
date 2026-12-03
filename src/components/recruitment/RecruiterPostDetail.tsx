@@ -49,7 +49,7 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
         <div className={`flex h-full min-h-0 flex-col ${skin.canvas}`}>
             {/* Title and the applicants action */}
             <div className="mb-5 flex shrink-0 flex-wrap items-center justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
                     <button
                         type="button"
                         onClick={onBack}
@@ -60,6 +60,14 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <h1 className="min-w-0 text-2xl font-bold leading-tight text-ink sm:text-3xl">{recruitment.jobTitle}</h1>
+                    {/* Status and expiry ride in the title row. */}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/70">
+                        <PostStatusBadge post={recruitment} className="py-1 text-xs" />
+                        <span className={lifecycle.expiringSoon ? 'font-semibold text-amber-700' : undefined}>
+                            {describeExpiry(recruitment)}
+                            {lifecycle.expiresAt && lifecycle.status !== 'closed' && <span className="text-ink/50"> ({formatDate(lifecycle.expiresAt)})</span>}
+                        </span>
+                    </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                 {onLifecycle && <PostLifecycleMenu post={recruitment} onAction={onLifecycle} inline />}
@@ -75,24 +83,23 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
                 </div>
             </div>
 
-            {/* Where the post is in its life: status, expiry and repost history. */}
-            <div className="-mt-2 mb-5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/70">
-                <PostStatusBadge post={recruitment} />
-                <span className={lifecycle.expiringSoon ? 'font-semibold text-amber-700' : undefined}>{describeExpiry(recruitment)}</span>
-                {lifecycle.expiresAt && lifecycle.status !== 'closed' && <span className="text-ink/50">({formatDate(lifecycle.expiresAt)})</span>}
+            {/* The rest of the post's life story, when there is any: close reason, cap, reposts. */}
+            {((recruitment.status === 'closed' && recruitment.closeReason) || recruitment.applicationCap || (recruitment.repostCount ?? 0) > 0) && (
+            <div className="-mt-2 mb-5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/50">
                 {recruitment.status === 'closed' && recruitment.closeReason && (
-                    <span className="text-ink/50">
+                    <span>
                         {recruitment.closeReason === 'filled' ? 'Position filled' : recruitment.closeReason === 'cancelled' ? 'Hiring cancelled' : 'Closed'}
                         {recruitment.closedAt ? ` on ${formatDate(recruitment.closedAt)}` : ''}
                     </span>
                 )}
                 {recruitment.applicationCap ? (
-                    <span className="text-ink/50">Application limit: {applicants} of {recruitment.applicationCap}</span>
+                    <span>Application limit: {applicants} of {recruitment.applicationCap}</span>
                 ) : null}
                 {(recruitment.repostCount ?? 0) > 0 && (
-                    <span className="text-ink/50">Reposted {recruitment.repostCount} {recruitment.repostCount === 1 ? 'time' : 'times'}</span>
+                    <span>Reposted {recruitment.repostCount} {recruitment.repostCount === 1 ? 'time' : 'times'}</span>
                 )}
             </div>
+            )}
 
             <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto">
                 <div className="space-y-6 pb-6">

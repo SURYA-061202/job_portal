@@ -15,7 +15,7 @@ import {
     type SelectedFilters
 } from '@/lib/candidateFilters';
 import { isUnlimited } from '@/lib/subscriptions';
-import { spendCredits, unlockKey } from '@/lib/credits';
+import { spendCredits, unlockKey, warmCredits, willSpendSucceed } from '@/lib/credits';
 import type { Candidate } from '@/types';
 import CandidateList from '@/components/resume/CandidateList';
 import CandidateTable from '@/components/resume/CandidateTable';
@@ -225,7 +225,9 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
     // the Uploaded Candidates list is hidden, so this never switches views.
     const viewMode: 'job-candidates' | 'registered-users' = 'registered-users';
     const [registeredUsers, setRegisteredUsers] = useState<Candidate[]>([]);
-    const [userApplications, setUserApplications] = useState<DocumentData[]>([]);
+    // null while the opened candidate's applications are still loading.
+    const [userApplications, setUserApplications] = useState<DocumentData[] | null>([]);
+    const appsRequestRef = useRef<string | null>(null);
     const [showPostView, setShowPostView] = useState(false);
     const [postCards, setPostCards] = useState<(RecruitmentRequest & { applicantCount: number })[]>([]);
     const skin = useSkin();
@@ -561,9 +563,13 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
     };
 
     // Fetch job applications for a specific user
-    const fetchUserApplications = async (userId: string) => {
+    const fetchUserApplications = async (candidateId: string) => {
+        appsRequestRef.current = candidateId;
+        setUserApplications(null);
+        // Only the latest opened candidate's result is kept.
+        const apply = (apps: DocumentData[]) => { if (appsRequestRef.current === candidateId) setUserApplications(apps); };
         try {
-            const applications = await getUserApplications(userId);
+            const applications = await getUserApplications(candidateId);
 
             if (applications && applications.length > 0) {
                 // Fetch job post details for each application
@@ -582,30 +588,52 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
                 );
 
                 // Filter: For non-admins, only show applications for their own posts
-                const filtered = userRole === 'admin' 
-                    ? details 
+                // (Compares against the signed-in recruiter - the candidate's id used to shadow it here.)
+                const filtered = userRole === 'admin'
+                    ? details
                     : details.filter(app => app.postDetails && (app.postDetails as { recruiterId?: string }).recruiterId === userId);
 
-                setUserApplications(filtered);
+                apply(filtered);
             } else {
-                setUserApplications([]);
+                apply([]);
             }
         } catch (error) {
             console.error('Error fetching user applications:', error);
-            setUserApplications([]);
+            apply([]);
         }
     };
+
+    // Balance, plan and already-paid candidates are loaded up front, so a click
+    // can usually be decided without waiting on the network.
+    useEffect(() => { void warmCredits(); }, [userId]);
 
     // Opening a candidate's profile costs credit points, once per candidate.
     const chargeProfileView = async (candidate: Candidate): Promise<boolean> =>
         (await spendCredits('view', { kind: 'view_profile', note: candidate.name, unlockKey: unlockKey(candidate.id, 'profile'), label: 'Viewing profile details' })).ok;
 
+    /**
+     * Opens a candidate after charging for the view. When the loaded balance already
+     * covers it (or it was paid before), the profile opens at once and the charge
+     * finishes in the background; if that charge still fails, the profile closes again.
+     */
+    const openWithCharge = async (candidate: Candidate) => {
+        if (willSpendSucceed('view', unlockKey(candidate.id, 'profile'))) {
+            setSelectedCandidate(candidate);
+            if (!(await chargeProfileView(candidate))) {
+                setSelectedCandidate((current) => (current?.id === candidate.id ? null : current));
+            }
+            return;
+        }
+        await openWithCharge(candidate);
+    };
+
     const handleCandidateSelect = async (candidate: Candidate) => {
         // If in registered users view, fetch their application history
         if (viewMode === 'registered-users') {
-            if (!(await chargeProfileView(candidate))) return;
-            fetchUserApplications(candidate.id);
-            setSelectedCandidate(candidate);
+            // Start loading their applications while the credit charge runs,
+            // instead of one after the other.
+            if (!postId) void fetchUserApplications(candidate.id);
+            await openWithCharge(candidate);
             return;
         }
 
@@ -616,8 +644,7 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
             }
             return;
         }
-        if (!(await chargeProfileView(candidate))) return;
-        setSelectedCandidate(candidate);
+        await openWithCharge(candidate);
     };
 
     const handleBackToList = () => {
@@ -786,6 +813,72 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
         />
     ) : null;
 
+    // Table layout (also the split view opened from a search) carries the
+    // count and the layout toggle in its own header strip.
+    const toolbarInTable = layout === 'table' && (!isSearching || !!selectedCandidate);
+    const countBar = (
+        <div aria-live="polite" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="flex items-baseline gap-1.5">
+                <span className={`${toolbarInTable ? 'text-lg' : 'text-2xl'} font-black leading-none tabular-nums text-ink`}>{loading ? '…' : displayCandidates.length}</span>
+                <span className="text-sm font-semibold text-ink/60">
+                    {isSearching ? (displayCandidates.length === 1 ? 'match' : 'matches') : (displayCandidates.length === 1 ? 'candidate' : 'candidates')}
+                </span>
+            </p>
+            {isSearching && (
+                <span className="max-w-[22rem] truncate rounded-full bg-ink/5 px-3 py-1 text-xs font-medium text-ink/70" title={keywords.join(', ')}>
+                    for {keywords.join(', ')}
+                </span>
+            )}
+            {hiddenCount > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+                    <Lock className="h-3 w-3" aria-hidden="true" />
+                    {hiddenCount} locked
+                </span>
+            )}
+            <div className="ml-auto flex items-center gap-2">
+                {selectedIds.size > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setBulkOpen(true)}
+                        className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-semibold ${skin.cta} ${FOCUS}`}
+                        title="Send the same interview invite to everyone selected"
+                    >
+                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                        Send invite ({selectedIds.size})
+                    </button>
+                )}
+                <button
+                    type="button"
+                    onClick={() => setFiltersOpen(true)}
+                    className={`relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-ink/70 bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-200 hover:bg-ink/5 lg:hidden ${FOCUS}`}
+                >
+                    <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                    Filters
+                    {activeFilterCount > 0 && (
+                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold tabular-nums text-white">
+                            {activeFilterCount}
+                        </span>
+                    )}
+                </button>
+                <div role="group" aria-label="Candidate layout" className="inline-flex overflow-hidden rounded-md border border-ink/70">
+                    {([['table', List, 'Table view'], ['cards', LayoutGrid, 'Card view']] as const).map(([mode, Icon, label]) => (
+                        <button
+                            key={mode}
+                            type="button"
+                            onClick={() => changeLayout(mode)}
+                            aria-pressed={layout === mode}
+                            aria-label={label}
+                            title={label}
+                            className={`flex h-8 w-9 cursor-pointer items-center justify-center transition-colors duration-200 ${layout === mode ? 'bg-ink/70 text-surface' : 'bg-surface text-ink hover:bg-ink/5'} ${FOCUS}`}
+                        >
+                            <Icon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+
     return (
         <div className={`-m-4 md:-m-6 p-4 md:p-6 ${skin.canvas} space-y-4 flex-1 min-h-0 flex flex-col`}>
             {selectedCandidate && !splitView ? (
@@ -947,71 +1040,13 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
                                         )}
                                     </div>
                                 )}
-                                {/* Same side padding as the card grid, so the count lines up with the first card. */}
+                                {/* Outside the table (cards, keyword results) the count row sits here;
+                                    with the table it rides in the table's own header strip. */}
                                 {!showPostView && !loading && (
                                     <>
-                                    <div aria-live="polite" className="mt-5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-4">
-                                        <p className="flex items-baseline gap-1.5">
-                                            <span className="text-2xl font-black leading-none tabular-nums text-ink">{displayCandidates.length}</span>
-                                            <span className="text-sm font-semibold text-ink/60">
-                                                {isSearching ? (displayCandidates.length === 1 ? 'match' : 'matches') : (displayCandidates.length === 1 ? 'candidate' : 'candidates')}
-                                            </span>
-                                        </p>
-                                        {isSearching && (
-                                            <span className="max-w-[22rem] truncate rounded-full bg-ink/5 px-3 py-1 text-xs font-medium text-ink/70" title={keywords.join(', ')}>
-                                                for {keywords.join(', ')}
-                                            </span>
-                                        )}
-                                        {hiddenCount > 0 && (
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
-                                                <Lock className="h-3 w-3" aria-hidden="true" />
-                                                {hiddenCount} locked
-                                            </span>
-                                        )}
-                                        <div className="ml-auto flex items-center gap-2">
-                                            {selectedIds.size > 0 && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setBulkOpen(true)}
-                                                    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-semibold ${skin.cta} ${FOCUS}`}
-                                                    title="Send the same interview invite to everyone selected"
-                                                >
-                                                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    Send invite ({selectedIds.size})
-                                                </button>
-                                            )}
-                                            <button
-                                                type="button"
-                                                onClick={() => setFiltersOpen(true)}
-                                                className={`relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-ink/70 bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-200 hover:bg-ink/5 lg:hidden ${FOCUS}`}
-                                            >
-                                                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                                                Filters
-                                                {activeFilterCount > 0 && (
-                                                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold tabular-nums text-white">
-                                                        {activeFilterCount}
-                                                    </span>
-                                                )}
-                                            </button>
-                                            <div role="group" aria-label="Candidate layout" className="inline-flex overflow-hidden rounded-md border border-ink/70">
-                                                {([['table', List, 'Table view'], ['cards', LayoutGrid, 'Card view']] as const).map(([mode, Icon, label]) => (
-                                                    <button
-                                                        key={mode}
-                                                        type="button"
-                                                        onClick={() => changeLayout(mode)}
-                                                        aria-pressed={layout === mode}
-                                                        aria-label={label}
-                                                        title={label}
-                                                        className={`flex h-8 w-9 cursor-pointer items-center justify-center transition-colors duration-200 ${layout === mode ? 'bg-ink/70 text-surface' : 'bg-surface text-ink hover:bg-ink/5'} ${FOCUS}`}
-                                                    >
-                                                        <Icon className="h-4 w-4" aria-hidden="true" />
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
+                                    {!toolbarInTable && <div className="mt-5 px-4">{countBar}</div>}
                                     {filterChips.length > 0 && (
-                                        <div className="flex flex-wrap items-center gap-2 px-4">
+                                        <div className="mt-3 flex flex-wrap items-center gap-2 px-4">
                                             {filterChips.map((chip) => (
                                                 <button
                                                     key={`${chip.sectionKey}:${chip.value}`}
@@ -1203,6 +1238,7 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
  selectedIds={selectedIds}
  onToggleSelect={toggleSelect}
  onToggleSelectAll={toggleSelectAll}
+ toolbar={toolbarInTable ? countBar : undefined}
                                             />
                                         ) : (
                                             <CandidateSearchResults
@@ -1228,6 +1264,7 @@ function CandidatesTabContent({ postId, postTitle, onClearFilter: _onClearFilter
  selectedIds={selectedIds}
  onToggleSelect={toggleSelect}
  onToggleSelectAll={toggleSelectAll}
+ toolbar={toolbarInTable ? countBar : undefined}
                                         />
                                     )}
                                 </>

@@ -4,8 +4,9 @@ import { errorMessage } from '@/lib/errors';
 import type { Candidate, RecruitmentRequest } from '@/types';
 import { ArrowLeft, MailPlus, Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { collection, query, orderBy, getDocs, deleteDoc, doc, getDoc, type DocumentData } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, type DocumentData } from 'firebase/firestore';
 import { db, storage } from '@/lib/firebase';
+import { getUserApplications } from '@/lib/jobApplications';
 import InterviewInviteModal from './InterviewInviteModal';
 import ResumePreviewModal from './ResumePreviewModal';
 import { CREDIT_COST, spendCredits, unlockKey } from '@/lib/credits';
@@ -19,7 +20,8 @@ interface CandidateDetailProps {
   onInviteSent?: () => void;
   onRemoveCandidate?: () => void;
   onUpdateCandidate?: (updatedCandidate: Candidate) => void;
-  userApplications?: DocumentData[];
+  /** Applications the parent loaded for this candidate; null while they are loading. */
+  userApplications?: DocumentData[] | null;
   /** Post ID this candidate list is currently filtered to (set only when reached via the Posts module). Gates the "Send Interview Invite" action. */
   activePostId?: string | null;
 }
@@ -46,18 +48,18 @@ export default function CandidateDetail({ candidate: initialCandidate, onBack, o
   // belong to the Candidates-module path only.
   const isPostContext = !!activePostId;
 
+  // Only the post this candidate is being reviewed for is needed (its title and
+  // department in the header) - one document, not the whole recruits collection.
   useEffect(() => {
-    const fetchJobs = async () => {
-      try {
-        const q = query(collection(db, 'recruits'), orderBy('createdAt', 'desc'));
-        const snapshot = await getDocs(q);
-        setJobPosts(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as RecruitmentRequest)));
-      } catch (error) {
-        console.error('Error fetching jobs:', error);
-      }
-    };
-    fetchJobs();
-  }, []);
+    if (!activePostId) { setJobPosts([]); return; }
+    let cancelled = false;
+    getDoc(doc(db, 'recruits', activePostId))
+      .then((snap) => {
+        if (!cancelled && snap.exists()) setJobPosts([{ id: snap.id, ...snap.data() } as RecruitmentRequest]);
+      })
+      .catch((error) => console.error('Error fetching post:', error));
+    return () => { cancelled = true; };
+  }, [activePostId]);
 
   // Interview status/round info (written by the invite modal and the Shortlisted module)
   const [interviewInfo, setInterviewInfo] = useState<{ roundType?: string; status?: string } | null>(null);
@@ -90,10 +92,19 @@ export default function CandidateDetail({ candidate: initialCandidate, onBack, o
         return;
       }
 
-      // If userApplications prop is provided, use it directly
-      if (userApplications && userApplications.length > 0) {
+      // The parent is still loading this candidate's applications: wait for them.
+      if (userApplications === null) {
+        setAppliedPosts([]);
+        setLoadingPosts(true);
+        return;
+      }
+
+      // The parent already loaded the applications (with their posts): use them as they are.
+      if (userApplications) {
+        setLoadingPosts(false);
         const postsWithDetails = await Promise.all(
           userApplications.map(async (app: DocumentData) => {
+            if (app.postDetails !== undefined) return app;
             try {
               const postDoc = await getDoc(doc(db, 'recruits', app.post_id));
               if (postDoc.exists()) {
@@ -111,11 +122,8 @@ export default function CandidateDetail({ candidate: initialCandidate, onBack, o
 
       setLoadingPosts(true);
       try {
-        // Fetch ALL applications and filter client-side (avoids missing index issues)
-        const allSnapshot = await getDocs(collection(db, 'job_applications'));
-        const applications = allSnapshot.docs
-          .map(d => ({ id: d.id, ...d.data() }))
-          .filter((app: DocumentData) => app.user_id === candidate.id);
+        // Only this candidate's applications (single-field filter, no composite index needed).
+        const applications: DocumentData[] = await getUserApplications(candidate.id);
         
         const postsWithDetails = await Promise.all(
           applications.map(async (app: DocumentData) => {

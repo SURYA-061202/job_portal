@@ -99,10 +99,11 @@ export default function UserJobCard({ recruitment, currentUserId, onViewDetails,
                 {companyHit && <p className="mb-2 text-xs font-medium text-ink/60 md:text-sm">{hl(recruitment.companyName)}</p>}
 
                 {/* Key facts - plain text, no pills */}
-                <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-ink/70 md:justify-start md:grid-cols-[11rem_6rem_6.5rem_10.5rem_minmax(0,1fr)]">
+                <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-ink/70 md:justify-start md:grid-cols-[8rem_6rem_6.5rem_10.5rem_minmax(0,1fr)]">
                     <div className="flex min-w-0 items-center gap-1.5 text-xs md:text-sm font-medium">
                         <MapPin className="w-3 h-3 shrink-0" />
-                        {hl(recruitment.location)}
+                        {/* Fixed narrower column (was 11rem) so every card lines up; longer places truncate, full name on hover. */}
+                        <span className="truncate" title={recruitment.location}>{hl(recruitment.location)}</span>
                     </div>
                     <div className="flex min-w-0 items-center gap-1.5 text-xs md:text-sm font-medium">
                         <Briefcase className="w-3 h-3 shrink-0" />

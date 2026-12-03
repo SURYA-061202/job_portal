@@ -30,6 +30,8 @@ interface CandidateTableProps {
   onToggleSelect?: (id: string) => void;
   /** Receives every id currently on screen; the parent flips them as a group. */
   onToggleSelectAll?: (ids: string[]) => void;
+  /** Controls (count, layout toggle...) shown as a header strip inside the table's border. */
+  toolbar?: React.ReactNode;
 }
 
 const toTitleCase = (s?: string) =>
@@ -46,7 +48,7 @@ const expLabel = (e?: string) => {
  * row opens the profile; the table then narrows to Name / Role / Experience and
  * sits beside it so the recruiter can keep moving through the list.
  */
-export default function CandidateTable({ candidates, loading, onSelectCandidate, emptyMessage, selected, onCloseSelected, canViewContact, onViewPlans, keywords = [], showStatus = false, onInvite, isApplied, scores, selectable = false, selectedIds, onToggleSelect, onToggleSelectAll }: CandidateTableProps) {
+export default function CandidateTable({ candidates, loading, onSelectCandidate, emptyMessage, selected, onCloseSelected, canViewContact, onViewPlans, keywords = [], showStatus = false, onInvite, isApplied, scores, selectable = false, selectedIds, onToggleSelect, onToggleSelectAll, toolbar }: CandidateTableProps) {
   const skin = useSkin();
   const compact = !!selected;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -177,9 +179,11 @@ export default function CandidateTable({ candidates, loading, onSelectCandidate,
   }
 
   const table = (
+    <div className={`flex min-h-0 flex-col ${selected ? 'h-full' : ''} border ${skin.edge} bg-surface`}>
+    {toolbar && <div className={`shrink-0 border-b ${skin.edge} px-3 py-2`}>{toolbar}</div>}
     <div
       ref={scrollRef}
-      className={`thin-scrollbar ${selected ? 'h-full' : ''} min-h-0 overflow-auto border ${skin.edge} bg-surface`}
+      className="thin-scrollbar min-h-0 flex-1 overflow-auto"
     >
       <table className="w-full min-w-full border-separate border-spacing-0 text-left" aria-busy={loading}>
         <caption className="sr-only">Candidates</caption>
@@ -206,6 +210,7 @@ export default function CandidateTable({ candidates, loading, onSelectCandidate,
         </thead>
         <tbody>{body}</tbody>
       </table>
+    </div>
     </div>
   );
 
