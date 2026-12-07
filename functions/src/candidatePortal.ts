@@ -54,13 +54,45 @@ export const getInterviewInvite = onCall(async (request) => {
   const snap = await interviewRef(id).get();
   if (!snap.exists) throw new HttpsError("not-found", "This interview link is not valid.");
   const d = snap.data() as Record<string, unknown>;
+  const { companyName, recruiterName, location } = await inviteSender(id, d.postId);
   return {
     role: str(d.role, 200),
     dates: Array.isArray(d.dates) ? d.dates.map((x) => str(x, 40)).filter(Boolean).slice(0, 20) : [],
     responded: Boolean(d.response),
     detailsSubmitted: Boolean(d.readyToRelocate),
+    roundType: str(d.roundType, 100),
+    companyName,
+    recruiterName,
+    location,
   };
 });
+
+/**
+ * Who the invite is from: the company and recruiter behind the post. The
+ * recruiter's own profile wins (it stays current); the names stored on the
+ * post are the fallback. Only display names leave the server - never emails or ids.
+ */
+async function inviteSender(candidateId: string, fromInterview: unknown) {
+  const out = { companyName: "", recruiterName: "", location: "" };
+  try {
+    const postId = await resolvePostId(candidateId, fromInterview);
+    if (!postId) return out;
+    const post = (await firestore().collection("recruits").doc(postId).get()).data() ?? {};
+    out.companyName = str(post.companyName, 120);
+    out.recruiterName = str(post.recruiterName, 120);
+    out.location = str(post.location, 120);
+    const recruiterId = typeof post.recruiterId === "string" ? post.recruiterId : "";
+    if (recruiterId) {
+      const u = (await firestore().collection("users").doc(recruiterId).get()).data() ?? {};
+      const name = `${str(u.firstName, 60)} ${str(u.lastName, 60)}`.trim();
+      if (name) out.recruiterName = name;
+      if (str(u.companyName, 120)) out.companyName = str(u.companyName, 120);
+    }
+  } catch {
+    /* the page still works without the sender's names */
+  }
+  return out;
+}
 
 /** The candidate accepts (with a slot and their details) or declines. Answers once. */
 export const submitInterviewResponse = onCall(async (request) => {

@@ -252,7 +252,6 @@ export default function ProfileTab({ embedded = false, onLogout, editing, onEdit
     }
 
     if (embedded) {
-        const fullName = `${userData.firstName} ${userData.lastName}`.trim() || 'Your name';
         const fieldLabel = 'text-xs font-bold text-ink';
         const inputCls = `mt-1 w-full rounded-lg px-3 py-2 text-sm ${skin.field} ${FOCUS}`;
         const verificationLook: Record<VerificationStatus, { label: string; className: string; icon: React.ReactNode }> = {
@@ -291,7 +290,6 @@ export default function ProfileTab({ embedded = false, onLogout, editing, onEdit
                         </button>
                         <input ref={profileImageInputRef} type="file" accept="image/*" className="hidden" onChange={handleProfileImageChange} />
                     </div>
-                    <h2 className="mt-3 text-center text-xl font-bold text-ink">{fullName}</h2>
                     {isEditing && profileImage && (
                         <button type="button" onClick={handleRemoveProfileImage} disabled={imageUploading} className={`mt-2 cursor-pointer text-xs font-medium text-destructive ${FOCUS}`}>
                             Remove photo
@@ -321,6 +319,14 @@ export default function ProfileTab({ embedded = false, onLogout, editing, onEdit
                         <p className={fieldLabel}>Department</p>
                         {isEditing ? <input type="text" name="department" value={formData.department || ''} onChange={handleInputChange} className={inputCls} /> : (userData.department ? readOnly(userData.department) : addLink)}
                     </div>
+                    {/* Set by the admin when the recruiter is added, so it is not edited here. */}
+                    {(userData.role === 'recruiter' || userData.role === 'manager') && (
+                        <div>
+                            <p className={fieldLabel}>Company name</p>
+                            {readOnly(companyName || '-')}
+                            {isEditing && <p className="mt-0.5 text-xs text-ink/50">Company name is set by the admin.</p>}
+                        </div>
+                    )}
                     {/* Admins and job seekers have no company to verify. */}
                     {(userData.role === 'recruiter' || userData.role === 'manager') && (
                         <div>
@@ -493,6 +499,18 @@ export default function ProfileTab({ embedded = false, onLogout, editing, onEdit
                                 {userData.email}
                             </div>
                         </div>
+
+                        {/* Company - set by the admin when the recruiter is added */}
+                        {(userData.role === 'recruiter' || userData.role === 'manager') && (
+                            <div>
+                                <label className="block text-sm font-bold text-ink/80 mb-1.5">
+                                    Company Name <span className="text-brand font-normal text-xs ml-1">(Not editable)</span>
+                                </label>
+                                <div className={`w-full px-3 sm:px-4 py-2 sm:py-2.5 text-ink font-medium text-sm sm:text-base border ${skin.edge} ${skin.canvas} rounded-lg`}>
+                                    {companyName || '-'}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Phone */}
                         <div>

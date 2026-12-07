@@ -7,6 +7,7 @@ import RecruitmentDetailView from '@/components/recruitment/RecruitmentDetailVie
 import UserHeader from '@/components/layout/UserHeader';
 import { ContentCardSkeleton } from '@/components/user/SkeletonLoaders';
 import { captureReferralFromUrl } from '@/lib/referrals';
+import { SITE_NAME, jobHeadline } from '@/lib/jobShare';
 import { useSkin, FOCUS } from '@/styles/skin';
 
 export default function JobDetailPage() {
@@ -26,6 +27,14 @@ export default function JobDetailPage() {
     useEffect(() => {
         if (jobId) captureReferralFromUrl(jobId);
     }, [jobId]);
+
+    // Tab title names the job and the site, like the shared link's preview.
+    useEffect(() => {
+        if (!job) return;
+        const previous = document.title;
+        document.title = `${jobHeadline(job)} | ${SITE_NAME}`;
+        return () => { document.title = previous; };
+    }, [job]);
 
     useEffect(() => {
         const unsubscribe = auth.onAuthStateChanged(async (user) => {

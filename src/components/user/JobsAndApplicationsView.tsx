@@ -7,7 +7,7 @@ import type { RecruitmentRequest } from '@/types';
 import { isClosingSoon, isPostOpen, postedTime } from '@/lib/postLifecycle';
 import RecruitmentDetailView from '@/components/recruitment/RecruitmentDetailView';
 import UserJobCard from '@/components/recruitment/UserJobCard';
-import FilterSidebar from '@/components/recruitment/FilterSidebar';
+import FilterSidebar, { locationsFromPosts } from '@/components/recruitment/FilterSidebar';
 import { JobListSkeleton } from '@/components/user/SkeletonLoaders';
 import { Search, ChevronDown, BellRing, Building2, X, Undo2, Bookmark, List, LayoutGrid } from 'lucide-react';
 import UserJobTable from '@/components/recruitment/UserJobTable';
@@ -286,6 +286,12 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
         : [];
     const closeCompanies = () => { setShowCompanies(false); setActiveCompany(null); };
 
+    // Location filter lists only cities the jobs (and the person's applications) are in.
+    const filterLocations = useMemo(
+        () => locationsFromPosts([...posts, ...applications.map(app => app.recruitment_requests || {})]),
+        [posts, applications]
+    );
+
     const viewToggle = (
         <div role="group" aria-label="Job layout" className="inline-flex overflow-hidden rounded-md border border-ink/70">
             {([['table', List, 'Table view'], ['cards', LayoutGrid, 'Card view']] as const).map(([mode, Icon, label]) => (
@@ -318,19 +324,24 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
 
     return (
         <div>
-            <div className="grid grid-cols-1 lg:grid-cols-[19.5rem_minmax(0,1fr)] gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] gap-6">
                 {/* Left Sidebar - Filters, starting level with the search field */}
-                <aside className="hidden lg:block pr-4 sticky top-24 self-start max-h-[calc(100vh-7rem)] overflow-y-auto scrollbar-hide">
+                {/* Sticky offset stays under its natural top (header + page padding ≈ 85px) so it
+                    is not pushed below the search field on load. */}
+                <aside className="hidden lg:block pr-1 sticky top-20 self-start max-h-[calc(100vh-7rem)] overflow-y-auto scrollbar-hide">
                     <FilterSidebar
+                        locations={filterLocations}
                         selectedFilters={selectedFilters}
                         onToggleFilter={toggleFilter}
                         onClearFilters={clearAllFilters}
                     />
                 </aside>
 
-                {/* Right Content - Search field at the top, posts below it */}
-                <div className="min-w-0 flex flex-col">
-                    <div className="mb-3">
+                {/* Right Content - Search field at the top, posts below it. On desktop the column is
+                    exactly one screen tall (same as the filter panel), so the search and the
+                    count/view row stay put and only the posts scroll. */}
+                <div className="min-w-0 flex flex-col lg:sticky lg:top-20 lg:self-start lg:h-[calc(100vh-7rem)]">
+                    <div className="mb-3 shrink-0">
                         <div className="relative w-full">
                             <label htmlFor="job-keyword-search" className="sr-only">Search jobs by keywords</label>
                             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
@@ -341,7 +352,7 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
                                 type="text"
                                 placeholder="Search by job title, skill, company or city"
                                 title='Separate keywords with commas, e.g. "site engineer, autocad". Without commas each word is a keyword; use "quotes" to keep a phrase together.'
-                                className={`block h-12 w-full rounded-lg border border-ink/20 bg-surface pl-11 pr-10 text-sm text-ink shadow-sm transition-colors placeholder:text-ink/40 hover:border-ink/40 ${FOCUS_RING}`}
+                                className={`block h-12 w-full rounded-lg border border-ink/20 bg-surface pl-11 pr-10 text-sm text-ink transition-colors placeholder:text-ink/40 hover:border-ink/40 ${FOCUS_RING}`}
                                 value={searchTerm}
                                 onChange={(e) => { setSearchTerm(e.target.value); if (showCompanies) closeCompanies(); }}
                                 onKeyDown={(e) => {
@@ -365,7 +376,7 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
                     </div>
                     {/* My job alerts, then the companies hiring the most */}
                     {activeTab === 'jobs' && (
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+                        <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2">
                             {showCompanies && activeCompany ? (
                                 <div className="flex min-w-0 items-center gap-3">
                                     <button
@@ -435,7 +446,7 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
                         </div>
                     )}
                     {activeTab !== 'jobs' && (
-                        <div className="mb-3 flex items-center justify-between gap-3">
+                        <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
                             <p aria-live="polite">
                                 {!loading && (
                                     <span className="inline-flex h-8 items-center rounded-lg border border-ink px-3.5 text-xs font-bold text-ink">
@@ -447,7 +458,7 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
                         </div>
                     )}
                     {/* Mobile-only filter trigger; on desktop the sidebar covers filtering */}
-                    <div className="flex justify-end mb-3 lg:hidden">
+                    <div className="flex shrink-0 justify-end mb-3 lg:hidden">
                         <button
                             onClick={() => setIsFilterDrawerOpen(true)}
                             className="flex items-center gap-2 px-3 py-1.5 border border-border bg-surface rounded-lg text-xs font-bold text-ink/80"
@@ -456,8 +467,9 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
                         </button>
                     </div>
 
-                    {/* The cards sit straight on the page, each on its own white card; height matched to the filter sidebar */}
-                    <div className="flex flex-col overflow-hidden max-h-[calc(100vh-7rem)]">
+                    {/* The cards sit straight on the page, each on its own white card; on desktop this
+                        takes whatever height is left under the rows above and is the only part that scrolls. */}
+                    <div className="flex flex-col overflow-hidden max-h-[calc(100vh-7rem)] lg:max-h-none lg:flex-1 lg:min-h-0">
                         <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
                         {loading ? (
                             <JobListSkeleton count={3} />
@@ -574,7 +586,7 @@ export default function JobsAndApplicationsView({ activeTab }: JobsAndApplicatio
                             <button onClick={() => setIsFilterDrawerOpen(false)} className="p-2 hover:bg-ink/5 rounded-lg"><ChevronDown className="w-5 h-5 rotate-90 text-ink/60" /></button>
                         </div>
                         <div className="p-4">
-                            <FilterSidebar selectedFilters={selectedFilters} onToggleFilter={toggleFilter} onClearFilters={clearAllFilters} />
+                            <FilterSidebar locations={filterLocations} selectedFilters={selectedFilters} onToggleFilter={toggleFilter} onClearFilters={clearAllFilters} />
                         </div>
                     </div>
                 </div>

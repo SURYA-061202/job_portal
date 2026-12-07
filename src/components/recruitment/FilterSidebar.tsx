@@ -6,20 +6,6 @@ import { useSkin, FOCUS } from '@/styles/skin';
 /** Options each section shows inline; the rest live behind "View all". */
 const VISIBLE_OPTIONS = 4;
 
-/** Quick-pick cities, always listed above the search box. */
-const LOCATION_PRESETS = ['Chennai', 'Bangalore', 'Hyderabad'];
-
-/** Everything else the city search can surface. */
-const OTHER_CITIES = [
-    'Ahmedabad', 'Aurangabad', 'Bhopal', 'Bhubaneswar', 'Chandigarh', 'Coimbatore',
-    'Dehradun', 'Faridabad', 'Ghaziabad', 'Gurugram', 'Guwahati', 'Indore',
-    'Jaipur', 'Kanpur', 'Kochi', 'Kolkata', 'Lucknow', 'Madurai',
-    'Mangaluru', 'Mohali', 'Mysuru', 'Nagpur', 'Nashik', 'Navi Mumbai',
-    'New Delhi', 'Noida', 'Patna', 'Raipur', 'Ranchi', 'Salem',
-    'Surat', 'Thane', 'Thiruvananthapuram', 'Tiruchirappalli', 'Vadodara', 'Varanasi',
-    'Vijayawada', 'Visakhapatnam'
-];
-
 export interface FilterOption {
     label: string;
     value: string;
@@ -31,15 +17,29 @@ export interface FilterSection {
     title: string;
     key: string;
     options: FilterOption[];
-    /** Renders a search box under the options. */
-    searchable?: boolean;
-    searchPlaceholder?: string;
-    /** Extra rows the search box can surface (the jobs city list + free-form add). */
-    searchResults?: FilterOption[];
-    /** Allows an "Add ..." row for values outside the list (jobs cities). */
+    /** Allows an "Add ..." row in the "View all" search for values outside the list (jobs cities). */
     allowCustom?: boolean;
     /** Shows at most N options; selected ones are always kept visible. */
     maxOptions?: number;
+}
+
+/**
+ * Cities that open posts are actually in, busiest first: the first part of each
+ * post's location ("Chennai, Tamil Nadu" -> "Chennai"), spelled the way most posts spell it.
+ */
+export function locationsFromPosts(posts: { location?: string }[]): string[] {
+    const counts = new Map<string, { label: string; n: number }>();
+    for (const post of posts) {
+        const city = String(post.location || '').split(/[,/(|]/)[0].trim();
+        if (!city) continue;
+        const key = city.toLowerCase();
+        const cur = counts.get(key);
+        if (cur) cur.n += 1;
+        else counts.set(key, { label: city, n: 1 });
+    }
+    return [...counts.values()]
+        .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label))
+        .map(c => c.label);
 }
 
 interface FilterSidebarProps {
@@ -48,6 +48,8 @@ interface FilterSidebarProps {
     selectedFilters: Record<string, string[]>;
     onToggleFilter: (section: string, option: string) => void;
     onClearFilters?: () => void;
+    /** Cities for the job-post Location section, taken from the posts on screen (see locationsFromPosts). */
+    locations?: string[];
     /**
      * Shown full-height in place of the sections when there is nothing to
      * filter yet (an empty candidate list builds no sections).
@@ -92,11 +94,8 @@ function FilterCheck({ label, count, checked, onChange }: { label: string; count
     );
 }
 
-export default function FilterSidebar({ sections: customSections, selectedFilters, onToggleFilter, onClearFilters, emptyMessage }: FilterSidebarProps) {
+export default function FilterSidebar({ sections: customSections, locations = [], selectedFilters, onToggleFilter, onClearFilters, emptyMessage }: FilterSidebarProps) {
     const skin = useSkin();
-    // One search box per section, so several sections can be searchable at once.
-    const [queries, setQueries] = useState<Record<string, string>>({});
-    const setQuery = (key: string, value: string) => setQueries(prev => ({ ...prev, [key]: value }));
     // "View all" modal: which section is open, and the search typed inside it.
     const [modalKey, setModalKey] = useState<string | null>(null);
     const [modalQuery, setModalQuery] = useState('');
@@ -163,46 +162,17 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
         }
     ];
 
-    // Presets first, then any city picked from the search box so it stays
-    // visible once the query is cleared.
+    // Only cities that posts are in, plus any already picked so a choice never
+    // vanishes from the list while it is still filtering.
     const selectedCities = selectedFilters.location || [];
-    const locationQueryRaw = queries.location ?? '';
-    const locationQuery = locationQueryRaw.trim();
     const locationOptions: FilterOption[] = [
-        ...LOCATION_PRESETS.map(city => ({ label: city, value: city })),
-        ...selectedCities
-            .filter(city => !LOCATION_PRESETS.some(preset => preset.toLowerCase() === city.toLowerCase()))
-            .map(city => ({ label: city, value: city }))
-    ];
-
-    // Search results: whatever the city list matches under the query, or a
-    // free-form row when the typed town is not in the list at all.
-    let locationSearchResults: FilterOption[] = [];
-    if (locationQuery) {
-        const lowerQuery = locationQuery.toLowerCase();
-        locationSearchResults = [...LOCATION_PRESETS, ...OTHER_CITIES]
-            .filter(city => city.toLowerCase().includes(lowerQuery))
-            .map(city => ({ label: city, value: city }))
-            .slice(0, 8);
-
-        const alreadyKnown = [...LOCATION_PRESETS, ...selectedCities]
-            .some(city => city.toLowerCase() === lowerQuery);
-        if (locationSearchResults.length === 0 && !alreadyKnown) {
-            locationSearchResults = [{ label: `Add "${locationQuery}"`, value: locationQuery }];
-        }
-    }
+        ...locations,
+        ...selectedCities.filter(city => !locations.some(known => known.toLowerCase() === city.toLowerCase()))
+    ].map(city => ({ label: city, value: city }));
 
     const defaultSections: FilterSection[] = [
         ...baseSections,
-        {
-            title: "Location",
-            key: "location",
-            options: locationOptions,
-            searchable: true,
-            searchPlaceholder: "Search other cities",
-            searchResults: locationSearchResults,
-            allowCustom: true
-        }
+        ...(locationOptions.length > 0 ? [{ title: "Location", key: "location", options: locationOptions }] : [])
     ];
 
     const filterSections = customSections ?? defaultSections;
@@ -216,10 +186,7 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
     const clearButton = hasActiveFilters && onClearFilters ? (
         <div className="flex justify-end mb-3">
             <button
-                onClick={() => {
-                    setQueries({});
-                    onClearFilters();
-                }}
+                onClick={onClearFilters}
                 className={`px-3 py-1.5 text-xs font-bold border border-destructive bg-surface text-destructive rounded-lg cursor-pointer transition-colors duration-200 hover:bg-destructive/10 ${FOCUS}`}
                 title="Clear all filters"
             >
@@ -235,28 +202,13 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
      *  picked option never jumps to the top. A selected option beyond the cap is
      *  appended instead of reordered, keeping every choice visible in place. */
     const visibleMainOptions = (section: FilterSection) => {
-        const query = (queries[section.key] ?? '').trim();
-        // The jobs city list keeps its full list on screen while typing and
-        // surfaces matches below the box; other sections swap to matches only.
-        if (query && !section.allowCustom) return [];
         const cap = section.maxOptions ?? VISIBLE_OPTIONS;
-        if (!query) {
-            const shown = section.options.slice(0, cap);
-            const shownValues = new Set(shown.map(option => option.value));
-            const selectedBeyond = section.options.filter(
-                option => isChecked(section.key, option) && !shownValues.has(option.value)
-            );
-            return selectedBeyond.length > 0 ? [...shown, ...selectedBeyond] : shown;
-        }
-        return section.options;
-    };
-
-    /** Rows under the search box: the jobs city results, or matches for this section. */
-    const searchResultsFor = (section: FilterSection): FilterOption[] => {
-        const query = (queries[section.key] ?? '').trim().toLowerCase();
-        if (!query) return [];
-        if (section.searchResults) return section.searchResults;
-        return section.options.filter(option => option.label.toLowerCase().includes(query)).slice(0, 8);
+        const shown = section.options.slice(0, cap);
+        const shownValues = new Set(shown.map(option => option.value));
+        const selectedBeyond = section.options.filter(
+            option => isChecked(section.key, option) && !shownValues.has(option.value)
+        );
+        return selectedBeyond.length > 0 ? [...shown, ...selectedBeyond] : shown;
     };
 
     const modalSection = modalKey ? filterSections.find(section => section.key === modalKey) ?? null : null;
@@ -265,7 +217,13 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
         if (!modalSection) return [];
         const query = modalQuery.trim().toLowerCase();
         if (!query) return modalSection.options;
-        return modalSection.options.filter(option => option.label.toLowerCase().includes(query));
+        const matches = modalSection.options.filter(option => option.label.toLowerCase().includes(query));
+        // A town that is not on the list can still be picked as typed.
+        if (matches.length === 0 && modalSection.allowCustom) {
+            const typed = modalQuery.trim();
+            return [{ label: `Add "${typed}"`, value: typed }];
+        }
+        return matches;
     })();
 
     return (
@@ -291,11 +249,9 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
                         {clearButton}
 
                         {filterSections.map((section, idx) => {
-                    const query = (queries[section.key] ?? '').trim();
                     const mainOptions = visibleMainOptions(section);
-                    const results = section.searchable && query ? searchResultsFor(section) : [];
                     const cap = section.maxOptions ?? VISIBLE_OPTIONS;
-                    const showViewAll = !query && section.options.length > cap;
+                    const showViewAll = section.options.length > cap;
                     return (
                         <div key={section.key} className={`${idx !== filterSections.length - 1 ? 'mb-5' : ''}`}>
                             <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink">{section.title}</h4>
@@ -321,34 +277,6 @@ export default function FilterSidebar({ sections: customSections, selectedFilter
                                 </button>
                             )}
 
-                            {section.searchable && (
-                                <div className="mt-3">
-                                    <div className="relative">
-                                        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink/40" />
-                                        <input
-                                            type="text"
-                                            value={queries[section.key] ?? ''}
-                                            onChange={(event) => setQuery(section.key, event.target.value)}
-                                            placeholder={section.searchPlaceholder ?? 'Search'}
-                                            aria-label={section.searchPlaceholder ?? `Search ${section.title}`}
-                                            className={`w-full pl-9 pr-3 py-2 text-xs md:text-sm bg-surface border ${skin.edge} rounded-lg text-ink placeholder:text-ink/40 focus:outline-none ${FOCUS}`}
-                                        />
-                                    </div>
-                                    {results.length > 0 && (
-                                        <div className="-m-1 mt-2.5 max-h-32 space-y-2.5 overflow-y-auto p-1 thin-scrollbar">
-                                            {results.map((option) => (
-                                                <FilterCheck
-                                                    key={`search-${option.value}`}
-                                                    label={option.label}
-                                                    count={option.count}
-                                                    checked={isChecked(section.key, option)}
-                                                    onChange={() => onToggleFilter(section.key, option.value)}
-                                                />
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            )}
                         </div>
                     );
                 })}

@@ -24,6 +24,7 @@ export { parseResume, scoreCandidates, rankApplicants, clusterCandidates } from 
 export { getInterviewInvite, submitInterviewResponse, submitVerifyDetails } from "./candidatePortal";
 export { getOffer, respondToOffer, sendOfferLetter } from "./offers";
 export { rewardReferral } from "./referrals";
+export { jobSharePreview } from "./jobShare";
 export { startAadhaarKyc, confirmAadhaarKyc } from "./kyc";
 export { createSubscriptionOrder, verifySubscriptionPayment, reportSubscriptionPaymentFailed, razorpayWebhook } from "./payments";
 export { subscriptionExpiryReminders } from "./expiryReminders";

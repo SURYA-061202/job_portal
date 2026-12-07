@@ -9,6 +9,7 @@ import UserDashboard from './pages/UserDashboard';
 import UserProfile from './components/user/UserProfile';
 import NotificationsPage from './pages/NotificationsPage';
 import JobDetailPage from './pages/JobDetailPage';
+import ShareJobRedirect from './pages/ShareJobRedirect';
 
 import VerifiedProfilePage from './pages/VerifiedProfilePage';
 import PersonalizedCVPage from './pages/PersonalizedCVPage';
@@ -27,6 +28,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/jobs" element={<UserDashboard />} />
           <Route path="/job/:jobId" element={<JobDetailPage />} />
+          <Route path="/share/job/:jobId/*" element={<ShareJobRedirect />} />
           <Route path="/my-applications" element={<UserDashboard />} />
           <Route path="/home" element={<UserProfile />} />
           <Route path="/verified-profile" element={<VerifiedProfilePage />} />

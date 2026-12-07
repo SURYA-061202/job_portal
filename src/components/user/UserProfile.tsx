@@ -603,7 +603,9 @@ export default function UserProfile() {
                     {/* Left Column - Profile Card (Only shown in Profile tab) */}
                     {activeTab === 'profile' && (
                         <div className="w-full lg:w-[350px] flex-shrink-0">
-                            <div className="sticky top-24">
+                            {/* Sticky offset stays below the card's natural top (header + main padding ≈ 85px),
+                                otherwise it is pushed down on load and sits lower than the right column. */}
+                            <div className="lg:sticky lg:top-20">
                                 <div className="bg-surface rounded-2xl border border-border shadow-md overflow-hidden group">
                                     <div className="h-24 bg-ink/70 relative">
                                         <button

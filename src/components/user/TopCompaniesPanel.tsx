@@ -161,8 +161,11 @@ export default function TopCompaniesPanel({ posts, onSelect }: TopCompaniesPanel
                             <span className="flex items-start gap-4">
                                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-ink/70 text-2xl font-black text-surface" aria-hidden="true">{c.name.charAt(0).toUpperCase()}</span>
                                 <span className="min-w-0 flex-1">
-                                    <span className="flex items-start gap-2">
+                                    <span className="flex items-start justify-between gap-2">
                                         <span className="truncate text-lg font-bold leading-tight text-ink">{c.name}</span>
+                                        <span className="shrink-0 rounded-lg border border-ink/70 bg-ink/70 px-3 md:px-4 py-1 text-[10px] md:text-[11px] font-bold text-surface">
+                                            View Posts
+                                        </span>
                                     </span>
                                     <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
                                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
@@ -192,9 +195,6 @@ export default function TopCompaniesPanel({ posts, onSelect }: TopCompaniesPanel
                                             <FitList values={c.places} />
                                         </>
                                     )}
-                                </span>
-                                <span className="shrink-0 rounded-lg border border-ink/70 bg-ink/70 px-6 py-2 text-xs font-bold text-surface">
-                                    View Posts
                                 </span>
                             </span>
                         </span>

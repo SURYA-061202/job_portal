@@ -82,7 +82,7 @@ export default function UserJobCard({ recruitment, currentUserId, onViewDetails,
                             {hl(recruitment.jobTitle)}
                         </h3>
                     </div>
-                    {/* Right end: the actions button, then status, then the applicant count. */}
+                    {/* Right end: the actions button, then status, then the applicant count, then View. */}
                     <div className="flex shrink-0 items-center gap-2">
                         {(onEdit || onDelete || onLifecycle || onDuplicate) && (
                             <PostLifecycleMenu post={recruitment} onAction={onLifecycle} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} />
@@ -93,6 +93,13 @@ export default function UserJobCard({ recruitment, currentUserId, onViewDetails,
                                 {pillInfo.label}
                             </span>
                         )}
+                        <button
+                            type="button"
+                            onClick={() => onViewDetails?.(recruitment)}
+                            className={`shrink-0 px-3 md:px-4 py-1 bg-ink/70 text-surface border border-ink/70 font-bold rounded-lg hover:bg-ink/60 active:scale-95 transition-all text-[10px] md:text-[11px] ${FOCUS}`}
+                        >
+                            View
+                        </button>
                     </div>
                 </div>
 
@@ -136,8 +143,8 @@ export default function UserJobCard({ recruitment, currentUserId, onViewDetails,
                     </p>
                 )}
 
-                {/* Skills & Action */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                {/* Skills */}
+                <div className="flex items-center gap-4">
                     {skillsPopover ? (
                         <div className="w-full min-w-0 flex-1">
                             {orderedSkills.length > 0 && (
@@ -168,12 +175,6 @@ export default function UserJobCard({ recruitment, currentUserId, onViewDetails,
     
                     )}
 
-                    <button
-                        onClick={() => onViewDetails?.(recruitment)}
-                        className={`w-full sm:w-auto px-4 md:px-6 py-1.5 md:py-2 bg-ink/70 text-surface border border-ink/70 font-bold rounded-lg hover:bg-ink/60 active:scale-95 transition-all text-[10px] md:text-xs ${FOCUS}`}
-                    >
-                        View
-                    </button>
                 </div>
             </div>
         </div>

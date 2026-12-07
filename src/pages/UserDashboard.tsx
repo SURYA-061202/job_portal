@@ -11,7 +11,7 @@ import UserHeader from '@/components/layout/UserHeader';
 
 import RecruitmentDetailView from '@/components/recruitment/RecruitmentDetailView';
 import UserJobCard from '@/components/recruitment/UserJobCard';
-import FilterSidebar from '@/components/recruitment/FilterSidebar';
+import FilterSidebar, { locationsFromPosts } from '@/components/recruitment/FilterSidebar';
 import { Search, History, MapPin, ChevronDown } from 'lucide-react';
 import popup from '@/components/ui/Popup';
 import { useSkin, FOCUS } from '@/styles/skin';
@@ -286,7 +286,7 @@ export default function UserDashboard() {
         return (
             <div className={`min-h-screen ${skin.canvas} flex flex-col`}>
                 <UserHeader />
-                <div className="flex-1 w-full px-6 lg:px-12 py-8 h-full">
+                <div className="flex-1 w-full px-6 lg:px-12 py-4 md:py-6 h-full">
                     <RecruitmentDetailView
                         recruitment={selectedJob}
                         onBack={() => setSelectedJob(null)}
@@ -355,6 +355,7 @@ export default function UserDashboard() {
                     {/* Left Sidebar - Filters */}
                     <aside className="hidden lg:block lg:col-span-1 max-h-[calc(100vh-7rem)] overflow-y-auto scrollbar-hide">
                         <FilterSidebar
+                            locations={locationsFromPosts(posts)}
                             selectedFilters={selectedFilters}
                             onToggleFilter={toggleFilter}
                             onClearFilters={clearAllFilters}
@@ -543,6 +544,7 @@ export default function UserDashboard() {
                             </div>
                             <div className="p-4">
                                 <FilterSidebar
+                            locations={locationsFromPosts(posts)}
                                     selectedFilters={selectedFilters}
                                     onToggleFilter={toggleFilter}
                                             onClearFilters={clearAllFilters}

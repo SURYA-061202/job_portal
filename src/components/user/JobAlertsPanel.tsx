@@ -162,8 +162,8 @@ export default function JobAlertsPanel() {
                                             </button>
                                         </div>
                                         <button type="button" role="switch" aria-checked={s.active} aria-label={`${s.active ? 'Turn off' : 'Turn on'} alert ${s.name}`} onClick={() => toggle(s)}
-                                            className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${FOCUS} ${s.active ? 'bg-brand' : 'bg-ink/20'}`}>
-                                            <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface shadow transition-transform ${s.active ? 'translate-x-5' : ''}`} />
+                                            className={`relative mt-0.5 h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${FOCUS} ${s.active ? 'bg-brand' : 'bg-ink/20'}`}>
+                                            <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-surface shadow transition-transform ${s.active ? 'translate-x-4' : ''}`} />
                                         </button>
                                         <button type="button" onClick={() => remove(s)} aria-label={`Delete alert ${s.name}`}
                                             className={`mt-0.5 cursor-pointer rounded-lg p-1 text-ink/40 transition-colors hover:text-destructive ${FOCUS}`}>

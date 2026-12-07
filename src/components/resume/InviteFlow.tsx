@@ -122,15 +122,14 @@ export default function InviteFlow({ candidate, userRole, userId, appliedPostIds
                                                 {picked && <Check className="h-3 w-3" />}
                                             </span>
                                             <span className="min-w-0 flex-1">
-                                                <span className="flex items-center gap-2">
-                                                    <span className="truncate text-sm font-semibold text-ink">{p.jobTitle}</span>
-                                                    {applied && <span className="shrink-0 rounded-md border border-orange-300 bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">Applied</span>}
-                                                </span>
+                                                <span className="block truncate text-sm font-semibold text-ink">{p.jobTitle}</span>
                                                 <span className={`mt-0.5 flex flex-wrap items-center gap-x-3 ${skin.meta}`}>
                                                     {p.department && <span className="inline-flex items-center gap-1"><Briefcase className="h-3 w-3" aria-hidden="true" />{p.department}</span>}
                                                     {p.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" />{p.location}</span>}
                                                 </span>
                                             </span>
+                                            {/* Applied status at the end of the row. */}
+                                            {applied && <span className="ml-auto shrink-0 self-center rounded-md border border-orange-300 bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-700">Applied</span>}
                                         </button>
                                     </li>
                                 );

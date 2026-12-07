@@ -49,17 +49,6 @@ export default function RecruitmentDetailView({ recruitment: initialData, onBack
         setRecruitment(initialData);
     }, [initialData]);
 
-    // Candidate view: the page scrolls under the sticky site header, so the title row
-    // pins itself just below it instead of scrolling away.
-    const [headerOffset, setHeaderOffset] = useState(0);
-    useEffect(() => {
-        if (!isUserView) return;
-        const measure = () => setHeaderOffset(document.querySelector('header')?.getBoundingClientRect().height ?? 0);
-        measure();
-        window.addEventListener('resize', measure);
-        return () => window.removeEventListener('resize', measure);
-    }, [isUserView]);
-
     useEffect(() => {
         checkStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Re-check only when the recruitment changes
@@ -253,13 +242,16 @@ export default function RecruitmentDetailView({ recruitment: initialData, onBack
     }
 
     return (
-        <div className={`flex flex-col h-full ${skin.canvas}`}>
+        <div className={`flex flex-col ${isUserView ? 'h-[calc(100dvh-6rem)] md:h-[calc(100dvh-7rem)]' : 'h-full'} ${skin.canvas}`}>
+            {/* Candidate view: exactly one screen tall under the site header (header ≈ 61px plus the
+                page's top and bottom padding), so the page itself never scrolls - the title row stays
+                where it is and only the sections below it scroll. */}
             {/* Header. On the candidate view there is no header panel and no
                 controls row - the back button, title and actions sit straight
                 on the page canvas. The recruiter/admin view keeps the
                 Posts-tab masthead recipe: hairline edge, surface, radius, wash
                 and the controls row. */}
-            <div style={isUserView ? { top: headerOffset } : undefined} className={`shrink-0 mb-3 z-40 ${isUserView ? `sticky ${skin.canvas} py-2` : `overflow-hidden border ${skin.edge} ${skin.surface} ${skin.radius} ${skin.headerWash}`}`}>
+            <div className={`shrink-0 mb-3 z-40 ${isUserView ? skin.canvas : `overflow-hidden border ${skin.edge} ${skin.surface} ${skin.radius} ${skin.headerWash}`}`}>
                 {/* Title row */}
                 <div className={`flex flex-wrap items-center justify-between gap-3 ${isUserView ? '' : 'px-4 py-3.5 sm:px-5'}`}>
                     <div className="flex min-w-0 items-center gap-3">
@@ -397,7 +389,8 @@ export default function RecruitmentDetailView({ recruitment: initialData, onBack
             {/* Content. The header and the sections all sit on the page canvas;
                 each section is its own white card, flush with the title row on both sides. */}
             <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
-                <div className="h-6 shrink-0" aria-hidden="true" />
+                {/* Candidate view: the title row's own 12px margin is the whole gap, as under the Find Jobs search. */}
+                {!isUserView && <div className="h-6 shrink-0" aria-hidden="true" />}
                 <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide">
                     <div className="space-y-4 min-h-full">
 
@@ -512,8 +505,7 @@ export default function RecruitmentDetailView({ recruitment: initialData, onBack
             {/* Share Modal */}
             {showShareModal && (
                 <ShareJobModal
-                    jobTitle={recruitment.jobTitle}
-                    jobId={recruitment.id || ''}
+                    job={recruitment}
                     onClose={() => setShowShareModal(false)}
                 />
             )}

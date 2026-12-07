@@ -269,12 +269,8 @@ export default function ProfileDetailsView({ formData, setFormData }: ProfileDet
                                         <p><span className="text-[11px] font-bold text-ink/60">Gap in Education:</span> {edu.hasGap === 'yes' ? (edu.gapDetails || 'Yes') : 'No'}</p>
                                     </div>
                                     {edu.marksheetUrl && (
-                                        <div className="mt-2">
-                                            <p className="text-[11px] font-bold text-ink/60">MarkSheet</p>
-                                            <p className="flex items-center gap-1.5 text-xs text-ink/70 mt-0.5">
-                                                <span className="truncate max-w-[220px]">{edu.marksheetName || 'Marksheet.pdf'}</span>
-                                                <button type="button" onClick={() => setMarksheetPreviewUrl(edu.marksheetUrl)} className="px-1.5 py-px text-[10px] leading-4 font-bold border border-border rounded text-ink/70 hover:text-ink hover:border-ink transition-colors">View</button>
-                                            </p>
+                                        <div className="text-xs text-ink/60">
+                                            <p className="truncate max-w-[280px]"><span className="text-[11px] font-bold text-ink/60">Marksheet:</span> <button type="button" onClick={() => setMarksheetPreviewUrl(edu.marksheetUrl)} title="View marksheet" className="cursor-pointer text-ink/60 hover:text-brand transition-colors">{edu.marksheetName || 'Marksheet.pdf'}</button></p>
                                         </div>
                                     )}
                                 </div>
@@ -357,7 +353,7 @@ export default function ProfileDetailsView({ formData, setFormData }: ProfileDet
                                         {proj.duration && <p><span className="font-semibold text-ink/70">Duration:</span> {proj.duration}</p>}
                                     </div>
                                 )}
-                                {proj.description && <p className="text-xs text-ink/40 mt-2 whitespace-pre-wrap leading-relaxed">{proj.description}</p>}
+                                {proj.description && <p className="text-xs text-ink/40 mt-0.5 whitespace-pre-wrap leading-relaxed">{proj.description}</p>}
                                 {proj.link && <a href={proj.link} target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold text-ink/80 underline hover:text-ink mt-3 inline-block">View Project Source</a>}
                             </div>
                         ))}
@@ -415,7 +411,7 @@ export default function ProfileDetailsView({ formData, setFormData }: ProfileDet
                                 <h4 className="font-bold text-ink pr-20">{exp.company}</h4>
                                 {exp.role && <p className="text-xs font-bold text-ink/70 mt-1">{exp.role}</p>}
                                 {exp.duration && <p className="text-xs font-semibold text-ink/60 mt-0.5">{exp.duration}</p>}
-                                {exp.description && <p className="text-xs text-ink/40 mt-2 whitespace-pre-wrap leading-relaxed">{exp.description}</p>}
+                                {exp.description && <p className="text-xs text-ink/40 mt-0.5 whitespace-pre-wrap leading-relaxed">{exp.description}</p>}
                             </div>
                         ))}
                     </div>
@@ -435,7 +431,7 @@ export default function ProfileDetailsView({ formData, setFormData }: ProfileDet
                                 </p>
                             </div>
                         </div>
-                        <button type="button" onClick={() => setShowResumePreview(true)} className="text-sm font-bold text-center border border-border bg-surface text-ink hover:border-ink px-6 py-2 rounded-lg transition-colors">
+                        <button type="button" onClick={() => setShowResumePreview(true)} className="self-start sm:self-auto text-xs font-bold text-center border border-border bg-surface text-ink hover:border-ink px-3 py-1 rounded-lg transition-colors">
                             View
                         </button>
                     </div>
@@ -447,9 +443,7 @@ export default function ProfileDetailsView({ formData, setFormData }: ProfileDet
                     border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center gap-3`}
                 >
                     <input {...getInputProps()} />
-                    <div className="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-border">
-                        {uploading ? <Loader2 className="w-5 h-5 text-brand animate-spin" /> : <FileUp className="w-5 h-5 text-ink/60" />}
-                    </div>
+                    {uploading ? <Loader2 className="w-6 h-6 text-brand animate-spin" /> : <FileUp className="w-6 h-6 text-ink/60" />}
                     <div className="text-center">
                         <p className="text-sm font-bold text-ink">{isDragActive ? 'Drop resume here' : 'Drop new resume or browse'}</p>
                         <p className="text-xs text-ink/60 mt-1">PDF, DOCX up to 5MB</p>

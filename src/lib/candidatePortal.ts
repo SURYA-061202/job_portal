@@ -12,6 +12,12 @@ export interface InterviewInvite {
     dates: string[];
     responded: boolean;
     detailsSubmitted: boolean;
+    /** Round name, e.g. "Technical" (empty on older invites). */
+    roundType?: string;
+    /** Who the invite is from (empty when the post can no longer be found). */
+    companyName?: string;
+    recruiterName?: string;
+    location?: string;
 }
 
 export interface CandidateDetailsForm {
