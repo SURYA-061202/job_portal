@@ -67,11 +67,10 @@ async function loadPreview(postId: string): Promise<Preview | null> {
   };
 }
 
-function page(opts: { origin: string; canonical: string; target: string; preview: Preview | null }): string {
-  const { origin, canonical, target, preview } = opts;
+function page(opts: { canonical: string; target: string; preview: Preview | null }): string {
+  const { canonical, target, preview } = opts;
   const title = preview?.title || `${SITE_NAME} — ${SITE_TAGLINE}`;
   const description = preview?.description || `${SITE_TAGLINE}. Browse openings and apply on ${SITE_NAME}.`;
-  const image = `${origin}/images/jobslogo.png`;
   const t = esc(title);
   const d = esc(description);
   const targetJs = JSON.stringify(target).replace(/</g, "\\u003c");
@@ -84,21 +83,15 @@ function page(opts: { origin: string; canonical: string; target: string; preview
 <title>${t}</title>
 <meta name="description" content="${d}">
 <link rel="canonical" href="${esc(canonical)}">
-<link rel="icon" type="image/png" href="${esc(origin)}/images/indianinfra.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${SITE_NAME}">
 <meta property="og:title" content="${t}">
 <meta property="og:description" content="${d}">
 <meta property="og:url" content="${esc(canonical)}">
-<meta property="og:image" content="${esc(image)}">
-<meta property="og:image:width" content="909">
-<meta property="og:image:height" content="910">
-<meta property="og:image:alt" content="${SITE_NAME}">
 <meta property="og:locale" content="en_IN">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${t}">
 <meta name="twitter:description" content="${d}">
-<meta name="twitter:image" content="${esc(image)}">
 <meta name="robots" content="noindex, follow">
 <style>body{font-family:Inter,system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;color:#1f2937}a{color:#ea580c}</style>
 </head>
@@ -133,5 +126,5 @@ export const jobSharePreview = onRequest({ memory: "256MiB" }, async (req, res) 
 
   res.set("Cache-Control", "public, max-age=300, s-maxage=600");
   res.set("Content-Type", "text/html; charset=utf-8");
-  res.status(preview ? 200 : 404).send(page({ origin, canonical, target, preview }));
+  res.status(preview ? 200 : 404).send(page({ canonical, target, preview }));
 });

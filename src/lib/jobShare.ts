@@ -18,9 +18,6 @@ import type { RecruitmentRequest } from '@/types';
 
 export const SITE_NAME = 'Indian Infra Jobs';
 
-/** Logo mark in front of the site name in share messages (plain text cannot carry an image). */
-export const SITE_MARK = '🏗️';
-
 /** Public address of the live site, used when sharing from a dev machine. */
 const PUBLIC_SITE_URL = 'https://jobs-indianinfra.web.app';
 
@@ -121,7 +118,7 @@ export interface JobShareContent {
     subject: string;
     /**
      * The short share message, in this order:
-     *   🏗️ Indian Infra Jobs
+     *   Indian Infra Jobs
      *   <link>
      *
      *   Job Title: Site Engineer
@@ -151,7 +148,7 @@ export function buildJobShareContent(post: ShareablePost, referralCode?: string 
     const build = (bold: boolean, withLink = true) => {
         const b = (t: string) => (bold ? `*${t}*` : t);
         return [
-            `${SITE_MARK} ${b(SITE_NAME)}`,
+            b(SITE_NAME),
             ...(withLink ? [url] : []),
             '',
             ...filled.map(([label, value]) => `${b(`${label}:`)} ${value}`),
@@ -176,13 +173,6 @@ export function isMobileDevice(): boolean {
     if (typeof navigator === 'undefined') return false;
     return /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(navigator.userAgent);
 }
-
-/**
- * Window name the WhatsApp Web share opens in. Opening with the same name again
- * reuses that tab instead of piling up new ones (browsers only allow this for
- * a tab this site opened itself).
- */
-export const WHATSAPP_WINDOW = 'iij-whatsapp-web';
 
 /** The "compose a share" URL each platform opens. */
 export function platformShareUrl(platform: SharePlatform, content: JobShareContent): string {

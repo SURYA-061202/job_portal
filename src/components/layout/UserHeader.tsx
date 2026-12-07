@@ -1,5 +1,6 @@
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { clearReturnTo } from '@/lib/session';
 import { auth } from '@/lib/firebase';
 import { checkJobAlerts } from '@/lib/jobAlerts';
 import MessagesButton from '@/components/messages/MessagesButton';
@@ -59,6 +60,8 @@ export default function UserHeader() {
     const handleLogout = async () => {
         try {
             await signOut(auth);
+            // A deliberate logout should not bounce back to the last job.
+            clearReturnTo();
             navigate('/');
             popup.success('Logged out successfully');
         } catch (error) {

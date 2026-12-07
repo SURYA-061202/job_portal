@@ -5,12 +5,17 @@ import { auth, db } from '@/lib/firebase';
 import { sendPasswordResetMail, verifyEmailExists, sendSignupOtp, verifySignupOtp, normalizeMobile } from '@/lib/emailFunctions';
 import { useNavigate } from 'react-router-dom';
 import popup from '@/components/ui/Popup';
+import { destinationAfterSignIn, getReturnTo, hasAccountOnDevice, sessionJustExpired } from '@/lib/session';
 import { Mail, Phone, User, Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 
 const RESET_SENT_MESSAGE = "If an account exists for that email, a password reset link has been sent. Check your inbox.";
 
 export default function LoginPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  // Set when the visitor was sent here from a job link.
+  const [fromJobLink] = useState(() => getReturnTo() !== null);
+  const [expired] = useState(sessionJustExpired);
+  // From a job link, a browser that never signed in here starts on "Sign up".
+  const [isLogin, setIsLogin] = useState(() => !fromJobLink || expired || hasAccountOnDevice());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -53,17 +58,8 @@ export default function LoginPage() {
 
         // Fetch user data to check role
         const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          if (userData.role === 'manager' || userData.role === 'recruiter' || userData.role === 'admin') {
-            navigate('/dashboard');
-          } else {
-            navigate('/home');
-          }
-        } else {
-          // If no doc exists, default to user view
-          navigate('/home');
-        }
+        // No profile doc defaults to the user view.
+        navigate(destinationAfterSignIn(userDoc.data()?.role), { replace: true });
         popup.success('Login successful!');
       } else {
         if (password.length < 6) {
@@ -100,7 +96,11 @@ export default function LoginPage() {
     } catch (error) {
       const code = (error as { code?: string })?.code;
       const message = (error as { message?: string })?.message;
-      if (code === 'functions/failed-precondition' || code === 'functions/resource-exhausted') {
+      if (!isLogin && message?.includes('account with this email already exists')) {
+        // Already registered: take them straight to sign in.
+        setIsLogin(true);
+        popup.error(message);
+      } else if (code === 'functions/failed-precondition' || code === 'functions/resource-exhausted') {
         popup.error(message || 'Please wait a moment and try again.');
       } else if (code === 'functions/internal') {
         popup.error(message || 'Failed to send the verification email. Please try again.');
@@ -153,7 +153,7 @@ export default function LoginPage() {
       });
 
       popup.success('Registration successful!');
-      navigate('/home');
+      navigate(destinationAfterSignIn('user'), { replace: true });
     } catch (error) {
       // Signup is aborted on any throw - never store the user or navigate.
       const code_ = (error as { code?: string })?.code;
@@ -326,6 +326,12 @@ export default function LoginPage() {
                     : 'Create your account to get started'}
               </p>
             </div>
+
+            {(fromJobLink || expired) && (
+              <p role="status" className="mb-6 rounded-xl border border-brand/20 bg-brand/10 px-4 py-3 text-center text-sm font-medium text-ink">
+                {expired ? 'Your session has expired. Please sign in again.' : isLogin ? 'Sign in to view this job.' : 'Create an account to view this job.'}
+              </p>
+            )}
 
             <form onSubmit={signupStage === 'verify' && !isLogin ? handleVerifyOtp : handleAuth} className="space-y-5">
               {!isLogin && signupStage === 'details' && (

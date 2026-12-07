@@ -8,6 +8,7 @@ import UserHeader from '@/components/layout/UserHeader';
 import { ContentCardSkeleton } from '@/components/user/SkeletonLoaders';
 import { captureReferralFromUrl } from '@/lib/referrals';
 import { SITE_NAME, jobHeadline } from '@/lib/jobShare';
+import { clearReturnTo, setReturnTo } from '@/lib/session';
 import { useSkin, FOCUS } from '@/styles/skin';
 
 export default function JobDetailPage() {
@@ -39,12 +40,15 @@ export default function JobDetailPage() {
     useEffect(() => {
         const unsubscribe = auth.onAuthStateChanged(async (user) => {
             if (!user) {
-                // Not logged in - redirect to home/registration
-                navigate('/', { state: { redirectTo: `/job/${jobId}` } });
+                // Not signed in (or the session expired): sign in or register,
+                // then come back to this job.
+                setReturnTo(`/job/${jobId}`);
+                navigate('/', { replace: true });
                 return;
             }
 
             // User is logged in - load the job
+            clearReturnTo();
             if (!jobId) {
                 setError('Invalid job ID');
                 setLoading(false);

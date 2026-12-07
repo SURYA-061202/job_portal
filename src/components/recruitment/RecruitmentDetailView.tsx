@@ -231,7 +231,7 @@ export default function RecruitmentDetailView({ recruitment: initialData, onBack
     if (!isUserView) facts.push({ label: 'Salary', value: recruitment.budgetPay });
     facts.push({ label: 'Job Type', value: recruitment.candidateType || 'Full Time' });
     if (!isUserView) facts.push({ label: 'Openings', value: recruitment.candidatesCount ? `${recruitment.candidatesCount}` : 'Not specified' });
-    if (isManager && recruitment.applicantCount !== undefined) {
+    if (isManager && !isUserView && recruitment.applicantCount !== undefined) {
         facts.push({ label: 'Applicants', value: `${recruitment.applicantCount}` });
     }
     // Job seekers see when the post went up and how long they have to apply.

@@ -5,9 +5,7 @@ import popup from '@/components/ui/Popup';
 import { useSkin, FOCUS } from '@/styles/skin';
 import {
     SITE_NAME,
-    WHATSAPP_WINDOW,
     buildJobShareContent,
-    isMobileDevice,
     experienceLabel,
     platformShareUrl,
     type SharePlatform,
@@ -86,12 +84,6 @@ export default function ShareJobModal({ job, onClose }: ShareJobModalProps) {
         const url = platformShareUrl(platform, content);
         if (platform === 'email') {
             window.location.href = url;
-        } else if (platform === 'whatsapp' && !isMobileDevice()) {
-            // WhatsApp Web in a named tab: the first share opens it, later
-            // shares reuse that same tab instead of opening another one.
-            // (No 'noopener' here: it would stop the browser finding the tab again.)
-            const w = window.open(url, WHATSAPP_WINDOW);
-            w?.focus();
         } else {
             window.open(url, '_blank', 'noopener,noreferrer,width=640,height=720');
         }
@@ -138,8 +130,7 @@ export default function ShareJobModal({ job, onClose }: ShareJobModalProps) {
                 <div className="space-y-5 overflow-y-auto px-5 py-5">
                     {/* Link preview: what the link unfurls into on LinkedIn / WhatsApp. */}
                     <div className={`overflow-hidden rounded-lg border ${skin.edge}`}>
-                        <div className="flex items-center gap-3 bg-brand/10 px-4 py-3">
-                            <img src="/images/jobslogo.png" alt="" className="h-10 w-10 shrink-0 rounded-md bg-white object-contain p-0.5" />
+                        <div className="bg-brand/10 px-4 py-3">
                             <div className="min-w-0">
                                 <p className="text-[11px] font-bold uppercase tracking-wider text-brand">{SITE_NAME}</p>
                                 <p className="truncate text-sm font-semibold text-ink" title={content.headline}>{content.headline}</p>

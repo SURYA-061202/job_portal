@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import LoginPage from '@/components/auth/LoginPage';
+import { destinationAfterSignIn } from '@/lib/session';
 import { useSkin } from '@/styles/skin';
 
 export default function Home() {
@@ -19,29 +19,24 @@ export default function Home() {
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, async (user: User | null) => {
+    let cancelled = false;
+    void auth.authStateReady().then(async () => {
+      const user = auth.currentUser;
       if (user) {
+        let role: string | undefined;
         try {
           const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            if (userData.role === 'manager' || userData.role === 'recruiter' || userData.role === 'admin') {
-              navigate('/dashboard', { replace: true });
-            } else {
-              navigate('/home', { replace: true });
-            }
-          } else {
-            navigate('/home', { replace: true });
-          }
+          role = userDoc.data()?.role;
         } catch (error) {
           console.error('Error fetching user role:', error);
-          navigate('/home', { replace: true });
         }
+        if (!cancelled) navigate(destinationAfterSignIn(role), { replace: true });
+        return;
       }
-      setChecking(false);
+      if (!cancelled) setChecking(false);
     });
 
-    return () => unsubscribe();
+    return () => { cancelled = true; };
   }, [navigate, searchParams]);
 
   if (checking) {
