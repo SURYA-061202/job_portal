@@ -36,12 +36,10 @@ const TIER_STYLE: Record<Readiness, { stroke: string; text: string; label: strin
     explore: { stroke: 'stroke-ink/40', text: 'text-ink/70', label: 'Explore' },
 };
 
-/** Profile ring: three quarters of a circle, open at the bottom. */
+/** Circumference of the profile ring around the photo. */
 const RING_LENGTH = 2 * Math.PI * 55;
-const RING_ARC = 0.75;
 const MAX_SIM_SKILLS = 8;
 const FRESH_DAYS = 7;
-const CARDS_PER_TAB = 8;
 
 /** Circular gauge with the fit percentage inside. */
 function Gauge({ value, className, size = 52 }: { value: number; className: string; size?: number }) {
@@ -229,42 +227,43 @@ export default function RecommendationsView() {
     const current = lists[tab];
     const currentTab = TABS.find(t => t.key === tab)!;
 
+    // 7rem is the page header plus the padding around the tab content.
     return (
-        <div className="space-y-5">
+        <div className="space-y-5 lg:flex lg:h-[calc(100dvh-7rem)] lg:flex-col">
             {/* Hero: where you stand and the one thing to do next */}
-            <section className={`rounded-2xl border ${skin.edge} bg-surface p-4 sm:p-5`}>
-                <div className="flex flex-col items-center gap-4 md:flex-row md:items-center md:gap-5">
-                    {/* An open-bottomed ring that fills clockwise from the bottom left; the percentage sits in its gap */}
+            <section className={`rounded-2xl border ${skin.edge} bg-surface px-4 py-3 sm:px-5`}>
+                <div className="flex flex-col items-center gap-4 md:flex-row md:items-center md:gap-4">
+                    {/* Profile completion: a ring that fills clockwise around the photo, with the percentage over its bottom edge */}
                     <div className="shrink-0" role="img" aria-label={`Profile ${strength}% complete`}>
-                        <div className="relative h-28 w-28">
-                            <svg viewBox="0 0 120 120" className="absolute inset-0" aria-hidden="true">
-                                <g transform="rotate(135 60 60)" fill="none" strokeWidth="5" strokeLinecap="round">
-                                    <circle cx="60" cy="60" r="55" className="stroke-ink/10" strokeDasharray={`${RING_ARC * RING_LENGTH} ${RING_LENGTH}`} />
-                                    <circle cx="60" cy="60" r="55" className="stroke-brand transition-all duration-700" strokeDasharray={`${(strength / 100) * RING_ARC * RING_LENGTH} ${RING_LENGTH}`} />
+                        <div className="relative flex h-[4.5rem] w-[4.5rem] items-center justify-center">
+                            <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
+                                <g fill="none" strokeWidth="5" strokeLinecap="round">
+                                    <circle cx="60" cy="60" r="55" className="stroke-ink/10" />
+                                    <circle cx="60" cy="60" r="55" className="stroke-brand transition-all duration-700" strokeDasharray={`${(strength / 100) * RING_LENGTH} ${RING_LENGTH}`} />
                                 </g>
                             </svg>
-                            <div className="absolute left-3.5 top-3 flex h-[5.25rem] w-[5.25rem] items-start justify-center overflow-hidden rounded-full bg-ink/[0.07]">
+                            <div className="flex h-14 w-14 items-start justify-center overflow-hidden rounded-full bg-ink/[0.07]">
                                 {photo
                                     ? <img src={photo} alt="" className="h-full w-full object-cover" />
-                                    : <User className="mt-3.5 h-11 w-11 text-ink/25" strokeWidth={1.5} aria-hidden="true" />}
+                                    : <User className="mt-2.5 h-8 w-8 text-ink/25" strokeWidth={1.5} aria-hidden="true" />}
                             </div>
-                            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 text-sm font-bold leading-none text-brand">{strength}%</span>
+                            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-md border border-brand bg-surface px-1.5 py-0.5 text-[10px] font-bold leading-none text-brand">{strength}%</span>
                         </div>
                     </div>
 
                     <div className="min-w-0 flex-1 text-center md:text-left">
-                        <h2 className="text-lg font-black leading-tight text-ink sm:text-xl">{move.title}</h2>
-                        <p className={`mt-1 max-w-xl ${skin.body}`}>{move.body}</p>
+                        <h2 className="text-base font-black leading-tight text-ink sm:text-lg">{move.title}</h2>
+                        <p className={`mt-0.5 max-w-xl ${skin.body}`}>{move.body}</p>
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
                         <button type="button" onClick={move.run}
-                            className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-ink/70 bg-ink/70 px-5 text-sm font-bold text-surface transition-all hover:bg-ink/60 active:scale-95 ${FOCUS}`}>
+                            className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-ink/70 bg-ink/70 px-4 text-xs font-bold text-surface transition-all hover:bg-ink/60 active:scale-95 ${FOCUS}`}>
                             {move.cta}<ArrowRight className="h-4 w-4 animate-nudge-x" aria-hidden="true" />
                         </button>
                         {cities.length > 0 && (
                             <button type="button" onClick={() => setShowOpenings(true)}
-                                className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-ink px-5 text-sm font-bold text-ink transition-colors hover:bg-ink/5 ${FOCUS}`}>
+                                className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-ink px-4 text-xs font-bold text-ink transition-colors hover:bg-ink/5 ${FOCUS}`}>
                                 <MapPin className="h-4 w-4" aria-hidden="true" />Openings
                             </button>
                         )}
@@ -272,11 +271,11 @@ export default function RecommendationsView() {
                 </div>
 
                 {todo.length > 0 && (
-                    <div className={`mt-3 flex flex-wrap items-center gap-2 border-t ${skin.edge} pt-3`}>
+                    <div className={`mt-2 flex flex-wrap items-center gap-1.5 border-t ${skin.edge} pt-2`}>
                         <span className={`mr-1 ${skin.meta}`}>Complete your profile:</span>
                         {todo.map(t => (
                             <button key={t.label} type="button" onClick={goProfile}
-                                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-ink/30 px-2.5 py-1 text-xs font-semibold text-ink/70 transition-colors hover:border-brand hover:text-brand ${FOCUS}`}>
+                                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-ink/30 px-2 py-0.5 text-[11px] font-semibold text-ink/70 transition-colors hover:border-brand hover:text-brand ${FOCUS}`}>
                                 <Plus className="h-3 w-3" aria-hidden="true" />{t.label}
                             </button>
                         ))}
@@ -285,7 +284,7 @@ export default function RecommendationsView() {
             </section>
 
             {/* Jobs by readiness */}
-            <section ref={jobsRef} aria-label="Recommended jobs" className="scroll-mt-24">
+            <section ref={jobsRef} aria-label="Recommended jobs" className="scroll-mt-24 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
                 <div role="tablist" aria-label="Job readiness" className={`mb-4 flex overflow-x-auto border-b ${skin.edge} scrollbar-hide`}>
                     {TABS.map(({ key, label, Icon }) => {
                         const on = tab === key;
@@ -300,84 +299,87 @@ export default function RecommendationsView() {
                     })}
                 </div>
 
-                {current.length === 0 ? (
-                    <div className={`rounded-2xl border border-dashed ${skin.edge} bg-surface px-6 py-12 text-center`}>
-                        <p className="text-sm font-semibold text-ink">
-                            {tab === 'viewed' ? 'Nothing here' : me.skills.length === 0 ? 'No matches yet' : `No jobs in "${currentTab.label.toLowerCase()}" right now`}
-                        </p>
-                        <p className={`mx-auto mt-1 max-w-sm ${skin.meta}`}>
-                            {tab === 'viewed' ? 'Jobs you open but don\'t apply to are kept here.' : me.skills.length === 0 ? 'Add skills to your profile to see jobs that fit you.' : 'Check another tab, or come back as new jobs are posted.'}
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        {current.slice(0, CARDS_PER_TAB).map(({ post, fit }) => {
-                            const tier = fit.tier ?? 'explore';
-                            const style = TIER_STYLE[tier];
-                            const why = [
-                                fit.coverage !== null && `${fit.matched.length} of ${fit.required} skills`,
-                                fit.roleFit && 'Fits your role',
-                                fit.nearYou && 'In your city',
-                                fit.remote && 'Remote',
-                                fit.experienceGap === 0 && fit.coverage !== null && 'Experience fits',
-                                fit.ageDays !== null && fit.ageDays <= FRESH_DAYS && 'New',
-                            ].filter(Boolean) as string[];
-                            return (
-                                <article key={post.id} className={`flex flex-col rounded-2xl border ${skin.edge} bg-surface p-5 transition-colors ${skin.cardHover}`}>
-                                    <div className="flex items-start gap-4">
-                                        <Gauge value={fit.fit} className={style.stroke} />
-                                        <div className="min-w-0 flex-1">
-                                            <p className={`text-xs font-bold uppercase tracking-wider ${style.text}`}>
-                                                {fit.tier ? style.label : 'Low match'} · {fit.fit}% match
-                                            </p>
-                                            <h4 className="mt-0.5 truncate text-base font-bold text-ink">{post.jobTitle}</h4>
-                                            <p className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 ${skin.meta}`}>
-                                                {post.companyName && (REVIEWS_ENABLED
-                                                    ? <Link to={`/company/${companySlug(post.companyName)}`} className="font-semibold hover:text-brand hover:underline">{post.companyName}</Link>
-                                                    : <span>{post.companyName}</span>)}
-                                                {post.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" />{post.location}</span>}
-                                                {post.yearsExperience && <span className="inline-flex items-center gap-1"><Briefcase className="h-3 w-3" aria-hidden="true" />{post.yearsExperience} yrs</span>}
-                                            </p>
+                <div key={tab} className="lg:min-h-[16rem] lg:flex-1 lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-contain lg:pr-1">
+                    {current.length === 0 ? (
+                        <div className={`rounded-2xl border border-dashed ${skin.edge} bg-surface px-6 py-12 text-center`}>
+                            <p className="text-sm font-semibold text-ink">
+                                {tab === 'viewed' ? 'Nothing here' : me.skills.length === 0 ? 'No matches yet' : `No jobs in "${currentTab.label.toLowerCase()}" right now`}
+                            </p>
+                            <p className={`mx-auto mt-1 max-w-sm ${skin.meta}`}>
+                                {tab === 'viewed' ? 'Jobs you open but don\'t apply to are kept here.' : me.skills.length === 0 ? 'Add skills to your profile to see jobs that fit you.' : 'Check another tab, or come back as new jobs are posted.'}
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                            {current.map(({ post, fit }) => {
+                                const tier = fit.tier ?? 'explore';
+                                const style = TIER_STYLE[tier];
+                                const why = [
+                                    fit.coverage !== null && `${fit.matched.length} of ${fit.required} skills`,
+                                    fit.roleFit && 'Fits your role',
+                                    fit.nearYou && 'In your city',
+                                    fit.remote && 'Remote',
+                                    fit.experienceGap === 0 && fit.coverage !== null && 'Experience fits',
+                                    fit.ageDays !== null && fit.ageDays <= FRESH_DAYS && 'New',
+                                ].filter(Boolean) as string[];
+                                return (
+                                    <article key={post.id} className={`flex min-w-0 flex-col break-words rounded-2xl border ${skin.edge} bg-surface p-4 transition-colors ${skin.cardHover}`}>
+                                        <div className="flex items-start gap-3">
+                                            <Gauge value={fit.fit} className={style.stroke} />
+                                            <div className="min-w-0 flex-1">
+                                                <p className={`text-xs font-bold uppercase tracking-wider ${style.text}`}>
+                                                    {fit.tier ? style.label : 'Low match'} · {fit.fit}% match
+                                                </p>
+                                                <h4 className="mt-0.5 truncate text-base font-bold text-ink">{post.jobTitle}</h4>
+                                                <p className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 ${skin.meta}`}>
+                                                    {post.companyName && (REVIEWS_ENABLED
+                                                        ? <Link to={`/company/${companySlug(post.companyName)}`} className="font-semibold hover:text-brand hover:underline">{post.companyName}</Link>
+                                                        : <span>{post.companyName}</span>)}
+                                                    {post.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" />{post.location}</span>}
+                                                    {post.yearsExperience && <span className="inline-flex items-center gap-1"><Briefcase className="h-3 w-3" aria-hidden="true" />{post.yearsExperience} yrs</span>}
+                                                </p>
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    {why.length > 0 && (
-                                        <div className="mt-4 flex flex-wrap gap-1.5">
-                                            {why.map(w => <span key={w} className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-ink/70">{w}</span>)}
-                                        </div>
-                                    )}
+                                        {why.length > 0 && (
+                                            <div className="mt-4 flex flex-wrap gap-1.5">
+                                                {why.map(w => <span key={w} className="rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-ink/70">{w}</span>)}
+                                            </div>
+                                        )}
 
-                                    {(fit.missing.length > 0 || fit.experienceGap > 0) && tier !== 'ready' && (
-                                        <p className={`mt-3 ${skin.meta}`}>
-                                            {fit.missing.length > 0 && <>To move up, learn <span className="font-bold text-ink">{fit.missing.slice(0, 3).join(', ')}</span>{fit.missing.length > 3 && (
-                                                <span tabIndex={0} className={`group/more relative cursor-help rounded ${FOCUS}`}>
-                                                    {` +${fit.missing.length - 3}`}
-                                                    <span role="tooltip" className="pointer-events-none invisible absolute bottom-full left-0 z-20 mb-2 w-max max-w-[16rem] rounded-lg bg-ink px-3 py-2 text-xs font-semibold leading-relaxed text-surface opacity-0 shadow-lg transition-opacity group-hover/more:visible group-hover/more:opacity-100 group-focus/more:visible group-focus/more:opacity-100">
-                                                        {fit.missing.join(', ')}
+                                        {fit.matched.length > 0 && (
+                                            <p className={`mt-3 ${skin.meta}`}>Matching skills: <span className="font-bold text-emerald-700">{fit.matched.join(', ')}</span></p>
+                                        )}
+
+                                        {(fit.missing.length > 0 || fit.experienceGap > 0) && tier !== 'ready' && (
+                                            <p className={`relative mt-3 ${skin.meta}`}>
+                                                {fit.missing.length > 0 && <>To move up, learn <span className="font-bold text-ink">{fit.missing.slice(0, 3).join(', ')}</span>{fit.missing.length > 3 && (
+                                                    <span tabIndex={0} className={`group/more cursor-help rounded ${FOCUS}`}>
+                                                        {` +${fit.missing.length - 3}`}
+                                                        <span role="tooltip" className="pointer-events-none invisible absolute bottom-full left-0 z-20 mb-2 w-max max-w-full rounded-lg bg-ink px-3 py-2 text-xs font-semibold leading-relaxed text-surface opacity-0 shadow-lg transition-opacity group-hover/more:visible group-hover/more:opacity-100 group-focus/more:visible group-focus/more:opacity-100">
+                                                            {fit.missing.join(', ')}
+                                                        </span>
                                                     </span>
-                                                </span>
-                                            )}. </>}
-                                            {fit.experienceGap > 0 && <>Asks for {fit.experienceGap} more {fit.experienceGap === 1 ? 'year' : 'years'} of experience.</>}
-                                        </p>
-                                    )}
-                                    {tier === 'ready' && fit.missing.length > 0 && (
-                                        <p className={`mt-3 ${skin.meta}`}>Nice to have: <span className="font-bold text-ink">{fit.missing.join(', ')}</span></p>
-                                    )}
+                                                )}. </>}
+                                                {fit.experienceGap > 0 && <>Asks for {fit.experienceGap} more {fit.experienceGap === 1 ? 'year' : 'years'} of experience.</>}
+                                            </p>
+                                        )}
+                                        {tier === 'ready' && fit.missing.length > 0 && (
+                                            <p className={`mt-3 ${skin.meta}`}>Nice to have: <span className="font-bold text-ink">{fit.missing.join(', ')}</span></p>
+                                        )}
 
-                                    <div className="mt-auto flex justify-end pt-4">
-                                        <button type="button" onClick={() => openJob(post)}
-                                            className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-ink/70 bg-ink/70 px-5 text-xs font-bold text-surface transition-all hover:bg-ink/60 active:scale-95 ${FOCUS}`}>
-                                            View job<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                        </button>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-                )}
-                {current.length > CARDS_PER_TAB && (
-                    <p className={`mt-3 text-center ${skin.meta}`}>Showing the {CARDS_PER_TAB} closest of {current.length}.</p>
-                )}
+                                        <div className="mt-auto flex justify-end pt-4">
+                                            <button type="button" onClick={() => openJob(post)}
+                                                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-ink/70 bg-ink/70 px-2.5 text-[11px] font-bold text-surface transition-all hover:bg-ink/60 active:scale-95 ${FOCUS}`}>
+                                                View job<ArrowRight className="h-3 w-3" aria-hidden="true" />
+                                            </button>
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </section>
 
             {/* Where the openings are, opened from the link in the header card */}

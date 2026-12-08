@@ -98,6 +98,9 @@ const buildUserData = (data: DocumentData, fallbackEmail: string) => ({
     mobile: data.mobile || '',
     address: data.address || '',
     resumeUrl: data.resumeUrl || '',
+    profileImage: data.profileImage || '',
+    // `department` is what the Profile card labels "Role" (`data.role` is the account type).
+    role: String(data.department || data.experienceItems?.find((e: DocumentData) => e?.role)?.role || '').trim(),
     educationItems: data.educationItems || [],
     projectItems: data.projectItems || [],
     certificateItems: data.certificateItems || [],
@@ -109,10 +112,16 @@ const buildUserData = (data: DocumentData, fallbackEmail: string) => ({
     github: data.github || ''
 });
 
+/** A short, general profile summary based on the role alone; '' without one. */
+const buildSummary = (role: string): string => role
+    ? `Motivated ${role} committed to delivering quality work, collaborating closely with the team and taking ownership of responsibilities. Eager to learn, adapt and contribute to the company's goals and long-term growth.`
+    : '';
+
 /** Fingerprint of everything the resume template renders. */
 const signatureOf = (u: DocumentData) => JSON.stringify({
     firstName: u.firstName,
     lastName: u.lastName,
+    role: u.role,
     email: u.email,
     mobile: u.mobile,
     address: u.address,
@@ -508,7 +517,7 @@ export default function PersonalizedCVPage() {
         return (
             <div className="min-h-screen bg-muted flex flex-col">
                 <UserHeader />
-                <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
+                <main className="flex-1 max-w-none w-full px-4 sm:px-6 py-8 space-y-6">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="space-y-3">
                             <Skeleton className="h-8 w-64" />
@@ -524,13 +533,15 @@ export default function PersonalizedCVPage() {
     }
 
     const isProfileIncomplete = !userData?.firstName || !userData?.skillItems?.length;
+    const summary = buildSummary(userData?.role || '');
 
     return (
-        <div className="min-h-screen bg-muted flex flex-col">
+        <div className="min-h-screen bg-muted flex flex-col lg:h-dvh">
             <UserHeader />
             
-            <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+            <main className="flex-1 max-w-none w-full px-4 sm:px-6 py-8 md:pt-0 lg:flex lg:min-h-0 lg:flex-col lg:pb-4">
+                {/* Stays put under the 61px page header while the panels scroll */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 md:mb-0 md:sticky md:top-[61px] md:z-30 md:bg-muted md:py-4">
                     <div>
                         <h1 className="text-3xl font-extrabold text-ink tracking-tight">Personalized CV</h1>
                         <p className="text-ink/60 mt-2 text-sm md:text-base">Auto-generate a professional resume based on your latest profile details.</p>
@@ -547,19 +558,21 @@ export default function PersonalizedCVPage() {
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:min-h-0 lg:flex-1 lg:grid-rows-1">
                     {/* Left Panel - Data Summary */}
-                    <div className="lg:col-span-1 flex flex-col gap-6">
-                        <div className="bg-surface rounded-2xl border border-border p-6">
-                            <h3 className="text-lg font-bold text-ink mb-6">
+                    <div className="lg:col-span-1 flex flex-col gap-6 lg:min-h-0 lg:overflow-y-auto">
+                        <div className="bg-surface rounded-2xl border border-border p-4">
+                            <h3 className="text-lg font-bold text-ink mb-2">
                                 Resume Data
                             </h3>
                             
-                            <div className="space-y-6">
+                            <div className="space-y-3">
                                 <div>
-                                    <div className="flex items-center gap-3 mt-2">
-                                        <div className="w-10 h-10 rounded-xl bg-muted border border-border flex items-center justify-center text-ink/80 font-bold">
-                                            {userData?.firstName?.[0]}{userData?.lastName?.[0]}
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-10 h-10 shrink-0 overflow-hidden rounded-full bg-muted border border-border flex items-center justify-center text-ink/80 font-bold">
+                                            {userData?.profileImage
+                                                ? <img src={userData.profileImage} alt="" className="h-full w-full object-cover" />
+                                                : <>{userData?.firstName?.[0]}{userData?.lastName?.[0]}</>}
                                         </div>
                                         <div>
                                             <p className="text-sm font-bold text-ink">{userData?.firstName} {userData?.lastName}</p>
@@ -570,7 +583,8 @@ export default function PersonalizedCVPage() {
 
                                 <div>
                                     <p className="text-[10px] font-bold text-ink/60 uppercase tracking-wider mb-2">Section Status</p>
-                                    <div className="space-y-3">
+                                    <div className="space-y-2">
+                                        <StatusItem label="Role" count={userData?.role ? 1 : 0} />
                                         <StatusItem label="Education" count={userData?.educationItems?.length} />
                                         <StatusItem label="Experience" count={userData?.experienceItems?.length} />
                                         <StatusItem label="Courses" count={userData?.courseItems?.length} />
@@ -582,7 +596,7 @@ export default function PersonalizedCVPage() {
                             </div>
 
                             {isProfileIncomplete && (
-                                <div className="mt-8 p-4 bg-brand/10 border border-brand/20 rounded-2xl">
+                                <div className="mt-3 p-3 bg-brand/10 border border-brand/20 rounded-2xl">
                                     <div className="flex items-start gap-3">
                                         <AlertCircle className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                                         <div>
@@ -602,9 +616,9 @@ export default function PersonalizedCVPage() {
                     </div>
 
                     {/* Right Panel - Template Preview */}
-                    <div className="lg:col-span-2">
-                        <div className="bg-surface rounded-2xl border border-border overflow-hidden flex flex-col h-[700px]">
-                            <div className="p-6 flex flex-wrap items-center justify-between gap-3 bg-surface">
+                    <div className="lg:col-span-2 lg:min-h-0">
+                        <div className="bg-surface rounded-2xl border border-border overflow-hidden flex flex-col h-[700px] lg:h-full">
+                            <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 bg-surface">
                                 <div>
                                     <h3 className="text-lg font-bold text-ink">Resume Preview</h3>
                                 </div>
@@ -653,6 +667,16 @@ export default function PersonalizedCVPage() {
                                                 {userData?.github && <span>Github</span>}
                                             </div>
                                         </div>
+
+                                    {summary && (
+                                        <>
+                                            <div style={{ display: 'block', marginTop: '12px', marginBottom: '0px' }}>
+                                                <span style={{ fontSize: '15px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Profile Summary</span>
+                                                <div style={{ height: '0.5px', backgroundColor: '#000000', width: '100%', marginTop: '6px' }} />
+                                            </div>
+                                            <p style={{ fontSize: '11px', lineHeight: 1.5, color: '#1f2937' }}>{summary}</p>
+                                        </>
+                                    )}
 
                                     <div style={{ display: 'block', marginTop: '12px', marginBottom: '0px' }}>
                                         <span style={{ fontSize: '15px', fontWeight: 'bold', color: '#000000', display: 'block' }}>Education</span>
@@ -758,14 +782,14 @@ export default function PersonalizedCVPage() {
 function StatusItem({ label, count }: { label: string, count: number }) {
     const hasData = count > 0;
     return (
-        <div className="flex items-center justify-between p-3 bg-muted rounded-xl border border-border">
+        <div className="flex items-center justify-between gap-3 p-3 bg-muted rounded-xl border border-border">
             <span className="text-xs font-bold text-ink/80">{label}</span>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
                 <span className="text-[10px] font-bold text-ink/60">{count || 0} items</span>
                 {hasData ? (
-                    <CheckCircle2 className="w-4 h-4 text-brand" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0 text-brand" />
                 ) : (
-                    <div className="w-4 h-4 rounded-full border-2 border-border" />
+                    <div className="w-4 h-4 shrink-0 rounded-full border-2 border-border" />
                 )}
             </div>
         </div>

@@ -1,6 +1,6 @@
 import {
     ArrowLeft, FileDown, ArrowRight, Building2, MapPin, Laptop, Briefcase,
-    Layers, Clock, Wallet, Users, GraduationCap, type LucideIcon,
+    Layers, Clock, Wallet, Users, GraduationCap, CalendarClock, UserCheck, type LucideIcon,
 } from 'lucide-react';
 import type { RecruitmentRequest } from '@/types';
 import { getPostRounds } from '@/lib/interviewRounds';
@@ -33,7 +33,9 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
     const card = `border ${skin.edge} bg-surface ${skin.radius}`;
     const na = 'Not specified';
 
-    const facts: { icon: LucideIcon; label: string; value: string }[] = [
+    const expiryDate = lifecycle.expiresAt && lifecycle.status !== 'closed' ? ` (${formatDate(lifecycle.expiresAt)})` : '';
+
+    const facts: { icon: LucideIcon; label: string; value: string; warn?: boolean }[] = [
         { icon: Building2, label: 'Department', value: recruitment.department || na },
         { icon: MapPin, label: 'Location', value: recruitment.location || na },
         { icon: Laptop, label: 'Work mode', value: recruitment.modeOfWork || na },
@@ -43,6 +45,8 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
         { icon: Wallet, label: 'Salary', value: recruitment.budgetPay || na },
         { icon: Users, label: 'Openings', value: recruitment.candidatesCount ? `${recruitment.candidatesCount}` : na },
         { icon: GraduationCap, label: 'Qualification', value: recruitment.qualification || na },
+        { icon: CalendarClock, label: 'Expiry', value: `${describeExpiry(recruitment)}${expiryDate}`, warn: lifecycle.expiringSoon },
+        { icon: UserCheck, label: 'Application limit', value: recruitment.applicationCap ? `${applicants} of ${recruitment.applicationCap}` : 'No limit' },
     ];
 
     return (
@@ -60,14 +64,7 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <h1 className="min-w-0 text-2xl font-bold leading-tight text-ink sm:text-3xl">{recruitment.jobTitle}</h1>
-                    {/* Status and expiry ride in the title row. */}
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink/70">
-                        <PostStatusBadge post={recruitment} className="py-1 text-xs" />
-                        <span className={lifecycle.expiringSoon ? 'font-semibold text-amber-700' : undefined}>
-                            {describeExpiry(recruitment)}
-                            {lifecycle.expiresAt && lifecycle.status !== 'closed' && <span className="text-ink/50"> ({formatDate(lifecycle.expiresAt)})</span>}
-                        </span>
-                    </div>
+                    <PostStatusBadge post={recruitment} className="py-1 text-xs" />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                 {onLifecycle && <PostLifecycleMenu post={recruitment} onAction={onLifecycle} inline />}
@@ -83,8 +80,8 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
                 </div>
             </div>
 
-            {/* The rest of the post's life story, when there is any: close reason, cap, reposts. */}
-            {((recruitment.status === 'closed' && recruitment.closeReason) || recruitment.applicationCap || (recruitment.repostCount ?? 0) > 0) && (
+            {/* The rest of the post's life story, when there is any: close reason, reposts. */}
+            {((recruitment.status === 'closed' && recruitment.closeReason) || (recruitment.repostCount ?? 0) > 0) && (
             <div className="-mt-2 mb-5 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/50">
                 {recruitment.status === 'closed' && recruitment.closeReason && (
                     <span>
@@ -92,9 +89,6 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
                         {recruitment.closedAt ? ` on ${formatDate(recruitment.closedAt)}` : ''}
                     </span>
                 )}
-                {recruitment.applicationCap ? (
-                    <span>Application limit: {applicants} of {recruitment.applicationCap}</span>
-                ) : null}
                 {(recruitment.repostCount ?? 0) > 0 && (
                     <span>Reposted {recruitment.repostCount} {recruitment.repostCount === 1 ? 'time' : 'times'}</span>
                 )}
@@ -114,7 +108,7 @@ export default function RecruiterPostDetail({ recruitment, onBack, onViewCandida
                                         </span>
                                         <div className="min-w-0">
                                             <dt className={skin.meta}>{f.label}</dt>
-                                            <dd className="break-words text-sm font-semibold text-ink">{f.value}</dd>
+                                            <dd className={`break-words text-sm font-semibold ${f.warn ? 'text-amber-700' : 'text-ink'}`}>{f.value}</dd>
                                         </div>
                                     </div>
                                 ))}
