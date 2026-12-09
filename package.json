@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "backup": "node scripts/backup.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-rules \"node scripts/rules.test.mjs\""
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.29.0",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -52,6 +54,9 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7"
+    "@grpc/grpc-js": "^1.14.7",
+    "@firebase/rules-unit-testing": {
+      "firebase": "$firebase"
+    }
   }
 }
