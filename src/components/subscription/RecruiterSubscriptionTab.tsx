@@ -4,7 +4,6 @@ import popup from '@/components/ui/Popup';
 import { useSkin, FOCUS } from '@/styles/skin';
 import {
     canRenewPlan,
-    countRecruiterPosts,
     formatDate,
     formatPrice,
     FREE_POST_LIMIT,
@@ -41,7 +40,6 @@ export default function RecruiterSubscriptionTab({ userId, subscription, audienc
     const isUser = audience === 'user';
     const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
     const [requests, setRequests] = useState<SubscriptionRequest[]>([]);
-    const [postsUsed, setPostsUsed] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
     const [plansOpen, setPlansOpen] = useState(startOnPlans);
     const [requestingId, setRequestingId] = useState<string | null>(null);
@@ -74,14 +72,12 @@ export default function RecruiterSubscriptionTab({ userId, subscription, audienc
     const load = useCallback(async () => {
         if (!userId) return;
         try {
-            const [planList, requestList, used] = await Promise.all([
+            const [planList, requestList] = await Promise.all([
                 getPlans({ activeOnly: true, audience }),
                 getMyRequests(userId),
-                isUser ? Promise.resolve(0) : countRecruiterPosts(userId),
             ]);
             setPlans(planList);
             setRequests(requestList);
-            setPostsUsed(used);
         } catch (error) {
             console.error('Error loading subscription data:', error);
             popup.error('Failed to load subscription details');
@@ -323,10 +319,6 @@ export default function RecruiterSubscriptionTab({ userId, subscription, audienc
                             }
                             extra={!isUser ? (
                                 <div className="space-y-4">
-                                    <p className="text-sm text-ink/80">
-                                        Job posts added: <span className="font-semibold text-ink">{postsUsed ?? 0}</span>
-                                        <span className={`ml-1 ${skin.meta}`}>· 20 credit points each</span>
-                                    </p>
                                     {isPaid && sub && !sub.unlimitedCredits && (
                                         <div>
                                             <p className="text-sm text-ink/80">
