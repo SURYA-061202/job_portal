@@ -76,6 +76,7 @@ export default function UserHeader() {
         { to: '/home?tab=applications', label: 'Applied Jobs' },
         { to: '/home?tab=recommendations', label: 'Profile Insights' },
         { to: '/personalized-cv', label: 'CV Creation' },
+        { to: '/home?tab=help', label: 'Help' },
     ];
 
     return (

@@ -40,6 +40,14 @@ textarea:focus {
   box-shadow: none !important;
 }
 
+/* Search fields draw their own clear button (see HelpView), so the browser's
+   native WebKit cancel glyph is suppressed - otherwise two Xs appear. */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;

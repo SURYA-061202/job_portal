@@ -12,6 +12,7 @@ import UserHeader from '@/components/layout/UserHeader';
 import ProfileDetailsView from './ProfileDetailsView';
 import JobsAndApplicationsView from './JobsAndApplicationsView';
 import RecommendationsView from './RecommendationsView';
+import HelpView from './HelpView';
 import ProfileVisibilityModal from './ProfileVisibilityModal';
 import { useSubscription } from '@/lib/useSubscription';
 import { ProfileCardSkeleton, ContentCardSkeleton } from './SkeletonLoaders';
@@ -21,7 +22,7 @@ export default function UserProfile() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchParams] = useSearchParams();
-    const activeTab = (searchParams.get('tab') || 'profile') as 'profile' | 'jobs' | 'applications' | 'recommendations';
+    const activeTab = (searchParams.get('tab') || 'profile') as 'profile' | 'jobs' | 'applications' | 'recommendations' | 'help';
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [visibilityOrigin, setVisibilityOrigin] = useState<{ x: number; y: number } | null>(null);
     // Profile visibility is a plan privilege: only users whose active plan includes it can open it.
@@ -915,6 +916,7 @@ export default function UserProfile() {
                                 />
                             )}
                             {activeTab === 'recommendations' && <RecommendationsView />}
+                            {activeTab === 'help' && <HelpView />}
                             {(activeTab === 'jobs' || activeTab === 'applications') && (
                                 /* key forces a fresh mount on tab switch so filters,
                                    search, and the sidebar reset instead of leaking
