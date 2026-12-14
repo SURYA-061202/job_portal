@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Search, X, ChevronDown, Rocket, Briefcase, ClipboardCheck, UserRound,
-    TrendingUp, FileText, Wrench, LifeBuoy, ArrowRight, type LucideIcon,
+    TrendingUp, FileText, Wrench, LifeBuoy, type LucideIcon,
 } from 'lucide-react';
 import { useSkin, FOCUS } from '@/styles/skin';
 
@@ -16,6 +15,7 @@ interface HelpEntry {
     title: string;
     summary?: string;
     steps?: string[];
+    points?: string[];
     table?: HelpTable;
 }
 
@@ -26,15 +26,6 @@ interface HelpSection {
     Icon: LucideIcon;
     entries: HelpEntry[];
 }
-
-const QUICK_LINKS: { to: string; label: string; Icon: LucideIcon }[] = [
-    { to: '/home?tab=jobs', label: 'Find Jobs', Icon: Briefcase },
-    { to: '/home?tab=applications', label: 'Applied Jobs', Icon: ClipboardCheck },
-    { to: '/home?tab=profile', label: 'Profile', Icon: UserRound },
-    { to: '/home?tab=recommendations', label: 'Profile Insights', Icon: TrendingUp },
-    { to: '/personalized-cv', label: 'CV Creation', Icon: FileText },
-    { to: '/matching-jobs', label: 'Matching Jobs', Icon: ArrowRight },
-];
 
 /** The user manual, condensed into the topics a job seeker looks for. */
 const HELP_SECTIONS: HelpSection[] = [
@@ -79,18 +70,15 @@ const HELP_SECTIONS: HelpSection[] = [
                 id: 'navigation',
                 title: 'Navigation',
                 summary: 'Job seekers use the top navigation bar. The items you see depend on your role.',
-                table: {
-                    head: ['Menu item', 'Opens', 'Purpose'],
-                    rows: [
-                        ['Profile', '/home?tab=profile', 'Personal details, education, skills, resume'],
-                        ['Find Jobs', '/home?tab=jobs', 'Search and filter open jobs'],
-                        ['Applied Jobs', '/home?tab=applications', 'Track every application and its status'],
-                        ['Profile Insights', '/home?tab=recommendations', 'Recommendations and profile views'],
-                        ['CV Creation', '/personalized-cv', 'Auto-generated resume'],
-                        ['Help', '/home?tab=help', 'This guide and troubleshooting'],
-                        ['Messages / Notifications / Logout', 'Header icons', 'Conversations, alerts, sign out'],
-                    ],
-                },
+                points: [
+                    'Profile — Personal details, education, skills, resume',
+                    'Find Jobs — Search and filter open jobs',
+                    'Applied Jobs — Track every application and its status',
+                    'Profile Insights — Recommendations and profile views',
+                    'CV Creation — Auto-generated resume',
+                    'Help — This guide and troubleshooting',
+                    'Messages / Notifications / Logout — Conversations, alerts, sign out',
+                ],
             },
             {
                 id: 'sign-out',
@@ -304,6 +292,7 @@ const haystack = (e: HelpEntry) => [
     e.title,
     e.summary ?? '',
     ...(e.steps ?? []),
+    ...(e.points ?? []),
     ...(e.table ? [...e.table.head, ...e.table.rows.flat()] : []),
 ].join(' ').toLowerCase();
 
@@ -326,10 +315,106 @@ function Highlight({ text, query }: { text: string; query: string }) {
     );
 }
 
+const entryKey = (sectionId: string, entryId: string) => `${sectionId}:${entryId}`;
+
+function EntryBody({ entry, query }: { entry: HelpEntry; query: string }) {
+    const skin = useSkin();
+    const { table } = entry;
+    return (
+        <div className="space-y-4">
+            {entry.summary && (
+                <p className="max-w-3xl text-sm font-medium leading-relaxed text-ink/70">
+                    <Highlight text={entry.summary} query={query} />
+                </p>
+            )}
+
+            {entry.steps && (
+                <ol>
+                    {entry.steps.map((step, i) => (
+                        <li key={i} className="relative flex gap-3 pb-4 text-sm text-ink/70 last:pb-0">
+                            {/* The rail joining one step to the next. */}
+                            {i < entry.steps!.length - 1 && (
+                                <span className="absolute bottom-0 left-3 top-6 w-px bg-border" aria-hidden="true" />
+                            )}
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/10 text-[11px] font-black text-orange-700">
+                                {i + 1}
+                            </span>
+                            <span className="max-w-3xl pt-0.5 leading-relaxed">
+                                <Highlight text={step} query={query} />
+                            </span>
+                        </li>
+                    ))}
+                </ol>
+            )}
+
+            {/* Numbered points in the same style as steps, without the connecting rail. */}
+            {entry.points && (
+                <ol>
+                    {entry.points.map((point, i) => (
+                        <li key={i} className="relative flex gap-3 pb-4 text-sm text-ink/70 last:pb-0">
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand/10 text-[11px] font-black text-orange-700">
+                                {i + 1}
+                            </span>
+                            <span className="max-w-3xl pt-0.5 leading-relaxed">
+                                <Highlight text={point} query={query} />
+                            </span>
+                        </li>
+                    ))}
+                </ol>
+            )}
+
+            {/* Two columns read as term + explanation and stack on a phone;
+                anything wider stays a real table. */}
+            {table && table.head.length === 2 && (
+                <dl className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+                    {table.rows.map(([term, detail]) => (
+                        <div key={term} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-4">
+                            <dt className="text-sm font-bold text-ink"><Highlight text={term} query={query} /></dt>
+                            <dd className="text-sm font-medium leading-relaxed text-ink/70"><Highlight text={detail} query={query} /></dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
+
+            {table && table.head.length > 2 && (
+                <div className="overflow-x-auto rounded-lg border border-border">
+                    <table className="w-full border-collapse text-left">
+                        <thead>
+                            <tr className="bg-ink/[0.03]">
+                                {table.head.map((head) => (
+                                    <th key={head} scope="col" className={`${skin.micro} px-4 py-2.5`}>{head}</th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border">
+                            {table.rows.map((row, i) => (
+                                <tr key={i}>
+                                    {row.map((cell, j) => (
+                                        <td
+                                            key={j}
+                                            className={`px-4 py-2.5 text-sm leading-relaxed ${j === 0 ? 'font-bold text-ink' : 'font-medium text-ink/70'}`}
+                                        >
+                                            <Highlight text={cell} query={query} />
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function HelpView() {
     const skin = useSkin();
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState<Record<string, boolean>>({ 'getting-started:sign-up': true });
+    const [current, setCurrent] = useState(HELP_SECTIONS[0].id);
+    // A clicked topic stays highlighted while the page scrolls to it. The last
+    // sections can't reach the top, so the observer would pick an earlier one.
+    const jumpedAt = useRef(0);
 
     const q = query.trim().toLowerCase();
 
@@ -337,62 +422,81 @@ export default function HelpView() {
         .map((s) => ({ ...s, entries: q ? s.entries.filter((e) => haystack(e).includes(q)) : s.entries }))
         .filter((s) => s.entries.length > 0), [q]);
 
+    const matches = sections.reduce((n, s) => n + s.entries.length, 0);
+
     const toggle = (id: string) => setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
 
+    const setAll = (section: HelpSection, value: boolean) => setOpen((prev) => ({
+        ...prev,
+        ...Object.fromEntries(section.entries.map((e) => [entryKey(section.id, e.id), value])),
+    }));
+
+    const jumpTo = (id: string) => {
+        jumpedAt.current = Date.now();
+        setCurrent(id);
+        document.getElementById(`help-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // Keeps the topic menu in step with whichever section is being read.
+    useEffect(() => {
+        if (typeof IntersectionObserver === 'undefined') return;
+        const observer = new IntersectionObserver((records) => {
+            if (Date.now() - jumpedAt.current < 1000) return;
+            const hit = records.find((r) => r.isIntersecting);
+            if (hit) setCurrent(hit.target.id.replace('help-', ''));
+        }, { rootMargin: '-100px 0px -65% 0px' });
+        sections.forEach((s) => {
+            const el = document.getElementById(`help-${s.id}`);
+            if (el) observer.observe(el);
+        });
+        return () => observer.disconnect();
+    }, [sections]);
+
+    // The frame fills the viewport while Help is open, so the window itself
+    // never scrolls (and never shows a page scrollbar).
+    useEffect(() => {
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => { document.body.style.overflow = prev; };
+    }, []);
+
+    const panel = `${skin.surface} ${skin.radius} ${skin.shadow} border ${skin.edge}`;
+
     return (
-        <div className="space-y-6">
-            {/* Masthead: what this page is, plus the search that filters it. */}
-            <div className={`${skin.surface} ${skin.radius} ${skin.shadow} border ${skin.edge} overflow-hidden`}>
-                <div className={`px-6 py-6 bg-gradient-to-r from-neutral-100 to-transparent`}>
-                    <h1 className={`${skin.heading}`}>Help &amp; User Guide</h1>
-                    <p className="mt-2 text-sm font-medium text-ink/70">
-                        Step-by-step guidance for everything you can do as a job seeker — search and apply for
-                        jobs, manage your profile and CV, and follow your applications. Pick a topic below or
-                        search for one.
-                    </p>
-                </div>
-
-                <div className={`flex flex-wrap items-center gap-2 border-t ${skin.edge} px-6 py-4`}>
-                    <span className={`${skin.micro} mr-1`}>Jump to</span>
-                    {QUICK_LINKS.map(({ to, label, Icon }) => (
-                        <Link
-                            key={to}
-                            to={to}
-                            className={`inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-bold text-ink/70 transition-colors hover:border-ink hover:text-ink ${FOCUS}`}
+        /* Fixed frame: search + topic menu stay pinned while only the
+           topic list scrolls. Height = viewport minus header and main padding. */
+        <div className="flex h-[calc(100dvh-6rem)] flex-col gap-6 overflow-hidden md:h-[calc(100dvh-7rem)]">
+            {/* Search is the main thing on the page. */}
+            <div className="shrink-0 text-center">
+                <div className="relative mx-auto max-w-2xl text-left">
+                    <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/40" aria-hidden="true" />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Search the guide"
+                        aria-label="Search help topics"
+                        className={`w-full rounded-xl py-3.5 pl-12 pr-12 shadow-sm ${skin.field} ${FOCUS}`}
+                    />
+                    {query && (
+                        <button
+                            type="button"
+                            onClick={() => setQuery('')}
+                            aria-label="Clear search"
+                            className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink/40 transition-colors hover:text-ink ${FOCUS}`}
                         >
-                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                            {label}
-                        </Link>
-                    ))}
+                            <X className="h-4 w-4" />
+                        </button>
+                    )}
                 </div>
 
-                <div className={`border-t ${skin.edge} px-6 py-4`}>
-                    <div className="relative">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" aria-hidden="true" />
-                        <input
-                            type="search"
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder='Search help, e.g. "job alerts", "verification code"'
-                            aria-label="Search help topics"
-                            className={`w-full rounded-lg py-2.5 pl-10 pr-10 ${skin.field} ${FOCUS}`}
-                        />
-                        {query && (
-                            <button
-                                type="button"
-                                onClick={() => setQuery('')}
-                                aria-label="Clear search"
-                                className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink/40 transition-colors hover:text-ink ${FOCUS}`}
-                            >
-                                <X className="h-4 w-4" />
-                            </button>
-                        )}
-                    </div>
-                </div>
+                <p role="status" className="mt-3 text-xs font-bold text-ink/50 empty:mt-0">
+                    {q && `${matches} ${matches === 1 ? 'topic' : 'topics'} found`}
+                </p>
             </div>
 
-            {sections.length === 0 && (
-                <div className={`${skin.surface} ${skin.radius} border ${skin.edge} px-6 py-12 text-center`}>
+            {sections.length === 0 ? (
+                <div className={`${panel} min-h-0 flex-1 overflow-y-auto scrollbar-hide px-6 py-12 text-center`}>
                     <LifeBuoy className="mx-auto h-8 w-8 text-ink/30" aria-hidden="true" />
                     <h2 className={`${skin.emptyTitle} mt-3`}>No topics match</h2>
                     <p className="mx-auto mt-2 max-w-md text-sm font-medium text-ink/60">
@@ -407,110 +511,94 @@ export default function HelpView() {
                         Show all topics
                     </button>
                 </div>
-            )}
+            ) : (
+                <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-1">
+                    {/* Topic menu: a fixed column on desktop, a swipeable row on phones. */}
+                    <nav aria-label="Help topics" className="min-w-0 lg:overflow-y-auto scrollbar-hide">
+                        <ul className={`flex gap-2 overflow-x-auto scrollbar-hide lg:flex-col lg:gap-1 lg:p-2 ${skin.radius} lg:border lg:bg-surface ${skin.edge}`}>
+                            {sections.map((s) => {
+                                const active = current === s.id;
+                                return (
+                                    <li key={s.id} className="shrink-0 lg:shrink">
+                                        <button
+                                            type="button"
+                                            onClick={() => jumpTo(s.id)}
+                                            aria-current={active ? 'true' : undefined}
+                                            className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg border px-3 py-2 text-left text-xs font-bold transition-colors lg:border-transparent ${FOCUS} ${active ? 'border-brand bg-brand/10 text-ink' : 'border-border text-ink/60 hover:bg-ink/[0.03] hover:text-ink'}`}
+                                        >
+                                            <s.Icon className={`h-4 w-4 shrink-0 ${active ? 'text-orange-700' : ''}`} aria-hidden="true" />
+                                            <span className="flex-1">{s.label}</span>
+                                            <span className="hidden text-[10px] text-ink/40 lg:inline" aria-hidden="true">{s.entries.length}</span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </nav>
 
-            {sections.map((section) => (
-                <section
-                    key={section.id}
-                    id={section.id}
-                    className={`${skin.surface} ${skin.radius} ${skin.shadow} border ${skin.edge} overflow-hidden`}
-                >
-                    <div className={`flex items-start gap-3 border-b ${skin.edge} px-6 py-4 bg-gradient-to-r from-neutral-100 to-transparent`}>
-                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${skin.iconTile}`}>
-                            <section.Icon className="h-4 w-4 text-orange-700" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0">
-                            <h2 className="text-base font-black uppercase leading-none tracking-tight text-ink">
-                                {section.label}
-                            </h2>
-                            <p className="mt-1 text-sm font-medium text-ink/60">{section.intro}</p>
-                        </div>
-                    </div>
-
-                    <div className="divide-y divide-border">
-                        {section.entries.map((entry) => {
-                            const id = `${section.id}:${entry.id}`;
-                            // Matches found by the search open themselves; otherwise the
-                            // reader expands what they need.
-                            const isOpen = q ? true : !!open[id];
+                    <div className="min-h-0 min-w-0 space-y-8 overflow-y-auto scrollbar-hide">
+                        {sections.map((section) => {
+                            const allOpen = section.entries.every((e) => open[entryKey(section.id, e.id)]);
                             return (
-                                <div key={id}>
-                                    <button
-                                        type="button"
-                                        onClick={() => toggle(id)}
-                                        aria-expanded={isOpen}
-                                        aria-controls={`${id}-panel`}
-                                        className={`flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors ${FOCUS} ${isOpen ? 'bg-ink/[0.03]' : 'hover:bg-ink/[0.03]'}`}
-                                    >
-                                        <span className="text-sm font-bold text-ink">
-                                            <Highlight text={entry.title} query={query} />
-                                        </span>
-                                        <ChevronDown
-                                            className={`h-4 w-4 shrink-0 text-ink/40 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                                            aria-hidden="true"
-                                        />
-                                    </button>
-
-                                    {isOpen && (
-                                        <div id={`${id}-panel`} className="space-y-3 px-6 pb-5 pt-1">
-                                            {entry.summary && (
-                                                <p className="text-sm font-medium leading-relaxed text-ink/70">
-                                                    <Highlight text={entry.summary} query={query} />
-                                                </p>
-                                            )}
-
-                                            {entry.steps && (
-                                                <ol className="space-y-2">
-                                                    {entry.steps.map((step, i) => (
-                                                        <li key={i} className="flex gap-3 text-sm text-ink/70">
-                                                            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-border text-[10px] font-black text-ink">
-                                                                {i + 1}
-                                                            </span>
-                                                            <span className="leading-relaxed">
-                                                                <Highlight text={step} query={query} />
-                                                            </span>
-                                                        </li>
-                                                    ))}
-                                                </ol>
-                                            )}
-
-                                            {entry.table && (
-                                                <div className="overflow-x-auto rounded-lg border border-border">
-                                                    <table className="w-full border-collapse text-left">
-                                                        <thead>
-                                                            <tr className="bg-ink/[0.03]">
-                                                                {entry.table.head.map((head) => (
-                                                                    <th key={head} scope="col" className={`${skin.micro} px-4 py-2.5`}>
-                                                                        {head}
-                                                                    </th>
-                                                                ))}
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody className="divide-y divide-border">
-                                                            {entry.table.rows.map((row, i) => (
-                                                                <tr key={i}>
-                                                                    {row.map((cell, j) => (
-                                                                        <td
-                                                                            key={j}
-                                                                            className={`px-4 py-2.5 text-sm leading-relaxed ${j === 0 ? 'font-bold text-ink' : 'font-medium text-ink/70'}`}
-                                                                        >
-                                                                            <Highlight text={cell} query={query} />
-                                                                        </td>
-                                                                    ))}
-                                                                </tr>
-                                                            ))}
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            )}
+                                <section key={section.id} id={`help-${section.id}`}>
+                                    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <h2 className="text-lg font-black tracking-tight text-ink">{section.label}</h2>
+                                            <p className="text-sm font-medium text-ink/60">{section.intro}</p>
                                         </div>
-                                    )}
-                                </div>
+                                        {!q && section.entries.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setAll(section, !allOpen)}
+                                                className={`rounded-md text-xs font-bold text-orange-700 hover:underline ${FOCUS}`}
+                                            >
+                                                {allOpen ? 'Collapse all' : 'Expand all'}
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        {section.entries.map((entry) => {
+                                            const id = entryKey(section.id, entry.id);
+                                            // Matches found by the search open themselves; otherwise
+                                            // the reader expands what they need.
+                                            const isOpen = q ? true : !!open[id];
+                                            return (
+                                                <div
+                                                    key={id}
+                                                    className={`${panel} overflow-hidden transition-colors ${isOpen ? '!border-brand/40' : ''}`}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggle(id)}
+                                                        aria-expanded={isOpen}
+                                                        aria-controls={`${id}-panel`}
+                                                        className={`flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-ink/[0.03] sm:px-5 ${FOCUS}`}
+                                                    >
+                                                        <span className="text-sm font-bold text-ink">
+                                                            <Highlight text={entry.title} query={query} />
+                                                        </span>
+                                                        <ChevronDown
+                                                            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-orange-700' : 'text-ink/40'}`}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </button>
+
+                                                    {isOpen && (
+                                                        <div id={`${id}-panel`} className="border-t border-border px-4 py-4 sm:px-5">
+                                                            <EntryBody entry={entry} query={query} />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </section>
                             );
                         })}
                     </div>
-                </section>
-            ))}
+                </div>
+            )}
         </div>
     );
 }

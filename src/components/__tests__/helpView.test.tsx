@@ -10,18 +10,13 @@ const renderHelp = () => render(
 );
 
 describe('Help tab', () => {
-    it('shows the guide masthead, quick links and every manual section', () => {
+    it('shows the search bar and every manual section', () => {
         renderHelp();
-        expect(screen.getByRole('heading', { name: /help & user guide/i })).toBeInTheDocument();
         expect(screen.getByLabelText('Search help topics')).toBeInTheDocument();
 
         for (const label of ['Getting started', 'Find jobs', 'Applied jobs & interviews', 'Your profile', 'Profile insights', 'CV creation', 'Troubleshooting']) {
             expect(screen.getByRole('heading', { name: label, level: 2 })).toBeInTheDocument();
         }
-
-        const quickLink = screen.getByRole('link', { name: /Find Jobs/ });
-        expect(quickLink).toHaveAttribute('href', '/home?tab=jobs');
-        expect(screen.getByRole('link', { name: /CV Creation/ })).toHaveAttribute('href', '/personalized-cv');
     });
 
     it('opens the first topic by default and expands a topic on click', () => {
